@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-可转债工作台 · 每日抓取脚本（GitHub Actions 每个交易日约 08:30 北京时间运行）
+可转债工作台 · 每日抓取脚本 v3（GitHub Actions 每个交易日约 08:30 北京时间运行）
 1) 东方财富 ulist 接口 → 13 只转债 + 13 只正股 的最新价/涨跌幅（失败自动切腾讯行情）
 2) 东方财富公告接口 → 13 只正股近 14 天的 赎回/下修/回售/评级/兑付 等公告
-3) 东方财富数据中心 → 转股价值/转股溢价率（尽力获取，失败则保留旧值）
+3) 转股价值/溢价率优先自行计算：转股价(数据中心) × 正股价 → 转股价值 → 溢价率；数据缺失时退回数据中心原值
+4) v3 新增：data.json 写入每只正股最新价 stockPrice 与 stk 表 → 页面「正股价」列每日自动更新
 输出 data.json，页面打开时自动加载。
 """
 import io, re, json, time, datetime, requests
@@ -63,7 +64,7 @@ def tx_quotes():
     return out
 
 def em_premium():
-    """转股价值/溢价率（数据中心可转债表，字段名多候选防御）"""
+    """数据中心可转债表：转股价 + （备用）转股价值/溢价率，字段名多候选防御"""
     codes = ",".join('"%s"' % b[0] for b in BONDS)
     url = "https://datacenter-web.eastmoney.com/api/data/v1/get"
     params = {"reportName": "RPT_BOND_CB_LIST", "columns": "ALL",
@@ -81,10 +82,12 @@ def em_premium():
                     try: return float(v)
                     except (TypeError, ValueError): pass
             return None
+        cp = pick("CONV_PRICE", "TRANSFER_PRICE", "CONVERT_PRICE")
         cv = pick("TRANSFER_VALUE", "CONV_VALUE", "TRANSFER_VALUE_NEW")
         pr = pick("CONV_PREMIUM_RATIO", "TRANSFER_PREMIUM_RATIO", "CONVERT_PREMIUM_RATIO", "PREMIUM_RATIO")
-        if code and (cv is not None or pr is not None):
-            out[code] = {"convValue": cv, "premium": pr}
+        if pr is not None and not (-90 <= pr <= 500): pr = None   # 明显异常值丢弃
+        if code and (cp is not None or cv is not None or pr is not None):
+            out[code] = {"convPrice": cp, "convValue": cv, "premium": pr}
     return out
 
 def em_ann():
@@ -139,24 +142,33 @@ def main():
     except Exception as e:
         print("ann fail: %s" % e); ann = []
 
-    cb = []
+    cb, stk = [], {}
     for bcode, bname, scode, sname in BONDS:
         row = {"code": bcode}
         q = quotes.get(bcode)
         if q: row["price"], row["chg"] = q["p"], q["chg"]
         sq = quotes.get(scode)
-        if sq: row["stockChg"] = sq["chg"]
+        if sq:
+            row["stockChg"] = sq["chg"]
+            if sq["p"] > 0:
+                row["stockPrice"] = sq["p"]
+                stk[scode] = {"p": sq["p"], "chg": sq["chg"], "bond": bname}
         p = prem.get(bcode) or {}
-        if p.get("convValue") is not None: row["convValue"] = p["convValue"]
-        if p.get("premium") is not None:   row["premium"] = p["premium"]
+        cp, sp, price = p.get("convPrice"), row.get("stockPrice"), row.get("price")
+        if cp and sp and price:
+            cv = 100.0 / cp * sp                      # 自算转股价值 → 溢价率
+            row["convValue"] = round(cv, 2)
+            row["premium"] = round((price / cv - 1) * 100, 2)
+        else:                                          # 数据不全时退回数据中心原值
+            if p.get("convValue") is not None: row["convValue"] = p["convValue"]
+            if p.get("premium") is not None:   row["premium"] = p["premium"]
         cb.append(row)
 
-    # event_base：若抓到公告，取最新公告日期中较早者之后的基准意义有限，保持原基准即可
-    data = {"generated": now, "quote_src": src, "cb": cb, "ann": ann,
+    data = {"generated": now, "quote_src": src, "cb": cb, "stk": stk, "ann": ann,
             "event_base": "2026-11-27"}
     json.dump(data, io.open("data.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
-    print("OK src=%s quotes=%d/26 premium=%d ann=%d" % (src, len(quotes), len(prem), len(ann)))
+    print("OK src=%s quotes=%d/26 prem=%d stk=%d ann=%d" % (src, len(quotes), len(prem), len(stk), len(ann)))
 
 if __name__ == "__main__":
     main()

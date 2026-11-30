@@ -127,13 +127,17 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 
 <div class="wrap">
 
-<div class="view on" id="v-home"><div class="evnote"></div><div class="card"><h3>📢 最新公告（云端每日自动抓取，近 14 天）</h3><div id="annFeed"><p class="muted" style="font-size:13px">本地打开时无云端数据；部署到云端后此处自动显示每日抓到的公告。</p></div></div>
+<div class="view on" id="v-home"><div class="evnote"></div>
   <div class="kpis" id="kpis"></div>
   <div class="grid2">
     <div class="card"><h3>双低值分布（价格 + 转股溢价率）</h3><canvas id="chartDlow" height="170"></canvas></div>
     <div class="card"><h3>评级分布 & 价格中位数</h3><canvas id="chartRate" height="170"></canvas></div>
   </div>
   <div class="alerts" id="homeAlerts"></div>
+  <div class="card" style="margin-top:14px">
+    <h3>📢 公告动态（近 14 天 · 赎回/下修/回售/评级/兑付）<button class="btn ghost" id="btnAnn" style="margin-left:auto;font-size:12px;padding:5px 14px" onclick="annFetch()">立即查询</button></h3>
+    <div id="annFeed"><p class="muted" style="font-size:13px">点右上「立即查询」：直接从东方财富公告接口实时拉取 13 只正股近 14 天的相关公告（浏览器可直连，无需等我更新文件）。云端部署版每天 08:30 还会自动刷新此处。</p></div>
+  </div>
 </div>
 
 <div class="view" id="v-table">
@@ -182,7 +186,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 
 <div class="view" id="v-mature"><div class="evnote"></div><div class="card"><h3>临期转债监测（重点监控清单 · 13 只，按剩余天数排序）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债；高亮行为剩余期限 &lt; 1 年的临期券，请关注到期兑付价、最后交易日与转股截止日。</p><div class="tbl-wrap"><table id="matureTbl" style="min-width:1000px"></table></div></div></div>
 
-<div class="view" id="v-revise"><div class="evnote"></div><div class="card"><h3>下修动态跟踪（重点监控清单 · 13 只）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债；转股价/触发价/正股价为 2026-11-26 数据，标注「估」的触发价按 85% 条款估算，其余为聚源库真实条款数据。</p><div class="tbl-wrap"><table id="reviseTbl" style="min-width:900px"></table></div></div></div>
+<div class="view" id="v-revise"><div class="evnote"></div><div class="card"><h3>下修动态跟踪（重点监控清单 · 13 只）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债；转股价/触发价/正股价为 2026-11-26 数据，标注「估」的触发价按 85% 条款估算，其余为聚源库真实条款数据。2026-11-30 已按云端公告核对，无新的转股价调整。「正股价」列与触发判断已由云端每个交易日自动更新（东方财富最新价），转股价/修正触发价仍为条款快照，以公告为准。</p><div class="tbl-wrap"><table id="reviseTbl" style="min-width:900px"></table></div></div></div>
 
 <div class="view" id="v-mine">
   <div class="grid2" style="grid-template-columns:1fr 1fr">
@@ -249,10 +253,10 @@ const REDEEM_NOTES = {"118077":"转股期 2027-04-12 才开始，当前无法触
 const REVISE2 = [
  ["127061","3.47","2.95","2.79","已触发","07-17 已下修 5.26→3.47；正股再度低于修正触发价，回售期（2026-04-20 起）内二次下修预期强"],
  ["127049","10.13","8.10","6.63","已触发","正股深度低于修正触发价 8.10 及回售触发价 7.09，回售申报压力下下修博弈价值高，关注董事会/股东会公告"],
- ["118070","43.71","≈37.15(估)","26.15","低于触发价(次新)","转股期 12-25 开放；正股深度低于修正触发价，若持续不振关注公司修正表态"],
- ["118076","86.40","≈73.44(估)","≈53.2","低于触发价(次新)","转股期未开放（2027-02-12）；溢价 125%，中期存在修正可能"],
+ ["118070","43.71","≈37.15(估)","26.15","预计触发下修","11-27 公告「预计触发下修条件」提示；11-21 限制性股票归属不调整，转股价 43.71 维持；转股期 12-25 开放，盯董事会提议下修/股东会公告"],
+ ["118076","86.40","≈73.44(估)","≈53.2","低于触发价(次新)","11-20 公告本次不向下修正；转股期未开放（2027-02-12），溢价 125%，后续重新满足条件再看董事会表态"],
  ["118077","44.62","≈37.93(估)","≈23.8","低于触发价(次新)","转股期未开放（2027-04-12）；纯情绪炒作，修正议题尚远"],
- ["127050","13.32","11.32","12.82","已下修","11-20 下修 15.07→13.32（到底附近），下修后未再触发；临期促转股，警惕后续强赎计数"],
+ ["127050","13.32","11.32","12.82","已下修","11-20 公告下修 15.07→13.32（到底附近），下修后未再触发；临期促转股，警惕后续强赎计数"],
  ["127056","13.69","10.95","12.91","已下修","07-23 大额下修 21.78→13.89（派现后 13.69），AAA 级下修较罕见，关注下修后强赎意愿"],
  ["127047","5.10","4.08","4.95","已下修(前期)","2024-11 已下修至 5.10；评级下调至 BBB+，迷你券弹性大"],
  ["113691","2.00","1.70","1.83","未触发","正股高于修正触发价约 8%，未触发；回售期 2028-10 开启前留意博弈"],
@@ -284,14 +288,14 @@ const FOCUS_FLAGS={
  "127047":["评级下调 AA-→BBB+","余额仅 4.6亿"],
  "127050":["11-20 已下修至 13.32"],
  "127056":["07-23 已下修 21.78→13.89"],
- "118070":["12-25 开放转股"],
- "118076":["转股期未开放（2027-02-12）"],
+ "118070":["11-27 预计触发下修","12-25 开放转股"],
+ "118076":["11-20 公告不下修","转股期未开放（2027-02-12）"],
  "118077":["转股期未开放（2027-04-12）"]
 };
 const WATCH_NOTES={
  "118077":"2026-10-27 上市的次新券，今日 +10.1%；溢价 166%，纯情绪炒作，关注情绪退潮回落风险",
- "118076":"2026-08-26 上市，今日 +15.8%；溢价 125%，高波动，转股期 2027-02-12 才开放",
- "118070":"转股期 12-25 开放（临近！）；溢价 104%，开放后关注双低回归压力",
+ "118076":"2026-08-26 上市，今日 +15.8%；溢价 125%，高波动，转股期 2027-02-12 才开放；11-20 公告本次不下修",
+ "118070":"转股期 12-25 开放（临近！）；溢价 104%，开放后关注双低回归压力；11-27 已发预计触发下修提示，盯董事会提议公告",
  "127056":"已大额下修，AAA 债底稳；到期 2028-02-25，关注下修后强赎意愿",
  "127040":"到期 2027-07-07（剩 ≈223 天）；溢价 8% 债性弱，关注促转股，到期赎回价 108 元",
  "127049":"纯债溢价率 -3.5% 已破债底，YTM 5.5% 债底型；回售+下修双触发，重点跟踪公告",
@@ -535,9 +539,11 @@ function renderFocus(){
     <li><span class="nm">先锋转债<small>118076</small></span><span class="up">溢价 125% · 2027-02 才可转股</span></li>
     <li><span class="nm">南芯转债<small>118070</small></span><span class="up">溢价 104% · 12-25 开放转股</span></li></div>
     <div class="al"><h4><span class="dot" style="background:#0f9d58"></span>🔧 下修动态（本清单内）</h4>
-    <li><span class="nm">麒麟转债</span><span>11-20 已下修 15.07→13.32</span></li>
+    <li><span class="nm">南芯转债</span><span>11-27 预计触发下修提示·转股价 43.71 维持·盯董事会提议</span></li>
+    <li><span class="nm">麒麟转债</span><span>11-20 已公告下修 15.07→13.32</span></li>
     <li><span class="nm">中特转债</span><span>07-23 已下修 21.78→13.89</span></li>
     <li><span class="nm">美锦转债</span><span>预计触发二次下修（正股 2.88 < 2.95）</span></li>
+    <li><span class="nm">先锋转债</span><span>11-20 公告本次不下修（13/30 已达标后表态）</span></li>
     <li><span class="nm">和邦转债</span><span>下修未触发（1.83 > 1.70），留仓观察</span></li></div>`;
 }
 
@@ -568,7 +574,7 @@ function renderRevise(){
   const cmap={};CB.map(rec).forEach(r=>cmap[r.code]=r);
   const tagCls=t=>t.includes('已触发')?'t-red':(t.includes('低于触发')?'t-orange':(t.includes('已下修')?'t-green':'t-blue'));
   const rows=REVISE2.filter(r=>FOCUS.includes(r[0])&&cmap[r[0]]);
-  $('#reviseTbl').innerHTML='<thead><tr><th class="l">转债</th><th>代码</th><th>现价</th><th>转股溢价</th><th>转股价</th><th>修正触发价</th><th>正股价(11-26)</th><th>触发判断</th><th class="l">下修动态 / 备注</th></tr></thead><tbody>'+
+  $('#reviseTbl').innerHTML='<thead><tr><th class="l">转债</th><th>代码</th><th>现价</th><th>转股溢价</th><th>转股价</th><th>修正触发价</th><th>正股价(云·每日)</th><th>触发判断</th><th class="l">下修动态 / 备注</th></tr></thead><tbody>'+
   rows.map(r=>{
     const c=cmap[r[0]];
     return `<tr><td class="l nm">${c.name}<small>${c.sn}</small></td><td class="muted">${r[0]}</td><td><b class="${c.price<100?'down':''}">${fmt(c.price)}</b></td><td>${fmt(c.prem,1)}%</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td><span class="tag ${tagCls(r[4])}" style="margin:0">${r[4]}</span></td><td class="l muted" style="white-space:normal;max-width:420px">${r[5]}</td></tr>`;
@@ -637,8 +643,42 @@ function evDays(){
   return d<=0?'今日为基准日':(d+' 天前');
 }
 function fillEvNotes(){
-  const txt='⚠ 公告类数据时效提醒：本页下修 / 强赎 / 评级 / 到期条款等事件数据基准日为 '+EVENT_BASE+'（'+evDays()+'），不随「⟳ 刷新行情」自动更新。期间若正股发布下修、赎回、评级等公告，请以上交所 / 深交所 / 巨潮资讯网最新公告为准，或让助手按聚源库重新核对后更新本文件。';
+  const txt='⚠ 公告类数据时效提醒：本页下修 / 强赎 / 评级 / 到期条款等事件数据基准日为 '+EVENT_BASE+'（'+evDays()+'），不随「⟳ 刷新行情」自动更新。2026-11-30 已按云端公告卡片核对：南芯 11-27 预计触发下修提示（转股价 43.71 维持）、先锋 11-20 不下修、麒麟 11-20 下修已反映——条款数值无变化，但南芯下修进程需盯董事会公告。期间若正股发布下修、赎回、评级等公告，请以上交所 / 深交所 / 巨潮资讯网最新公告为准，或让助手按聚源库重新核对后更新本文件。';
   document.querySelectorAll('.evnote').forEach(el=>el.textContent=txt);
+}
+
+/* ================== 公告速查（东方财富公告接口 · 浏览器直连） ================== */
+let ANN=[], ANN_LASTQ='';
+const ANN_STOCKS=[["118077","莱特转债","688150"],["127056","中特转债","000708"],["127040","国泰转债","002091"],["127049","希望转2","000876"],["127047","帝欧转债","002798"],["127050","麒麟转债","002984"],["127045","牧原转债","002714"],["113691","和邦转债","603077"],["123107","温氏转债","300498"],["118076","先锋转债","688605"],["113058","友发转债","601686"],["127061","美锦转债","000723"],["118070","南芯转债","688484"]];
+function renderAnn(){
+  const el=document.getElementById('annFeed'); if(!el) return;
+  if(!ANN.length){ el.innerHTML='<p class="muted" style="font-size:13px">'+(ANN_LASTQ?('查询于 '+ANN_LASTQ+'：近 14 天 13 只正股无 赎回 / 下修 / 回售 / 评级 / 兑付 相关公告。'):'近 14 天公告待查询，点右上「立即查询」。')+'</p>'; return; }
+  el.innerHTML='<div class="tbl-wrap" style="border:none"><table style="min-width:640px"><thead><tr><th style="width:100px;cursor:default">日期</th><th style="width:100px;cursor:default" class="l">转债</th><th class="l" style="cursor:default;text-align:left">公告标题（点击打开东方财富原文）</th></tr></thead><tbody>'
+   +ANN.map(a=>'<tr><td class="muted">'+a.date+'</td><td class="l"><b>'+a.bond+'</b></td><td class="l" style="white-space:normal;text-align:left"><a href="'+a.url+'" target="_blank">'+a.title+'</a></td></tr>').join('')
+   +'</tbody></table></div>';
+}
+async function annFetch(){
+  const btn=document.getElementById('btnAnn'); btn.disabled=true; btn.textContent='查询中…';
+  const out=[], now=new Date();
+  for(const it of ANN_STOCKS){
+    try{
+      const u='https://np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=30&page_index=1&ann_type=A&client_source=web&stock_list='+it[2]+'&f_node=0&s_node=0';
+      const r=await fetch(u); const j=await r.json();
+      ((j.data||{}).list||[]).forEach(x=>{
+        const t=(x.title||'').trim();
+        if(!/赎回|下修|向下修正|价格修正|转股价|回售|评级|付息|兑付|到期|摘牌/.test(t))return;
+        const d=(x.notice_date||x.showtime||'').slice(0,10); if(!d)return;
+        if((now-new Date(d))/864e5>14)return;
+        out.push({code:it[0],bond:it[1],date:d,title:t,url:'https://data.eastmoney.com/notices/detail/'+it[2]+'/'+(x.art_code||'')+'.html'});
+      });
+    }catch(e){}
+  }
+  btn.disabled=false; btn.textContent='立即查询';
+  out.sort((a,b)=>a.date<b.date?1:(a.date>b.date?-1:0));
+  ANN=out.slice(0,40); ANN_LASTQ=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  renderAnn();
+  toast(out.length?('✓ 抓到 '+out.length+' 条相关公告（查询于 '+ANN_LASTQ+'），已列在首页公告卡片；若条款数字与公告原文不符，以原文为准')
+               :('✓ 查询完成（'+ANN_LASTQ+'）：近 14 天 13 只正股无新公告，下修/强赎/评级均无动静'), 'ok');
 }
 
 /* ================== 实时刷新（东方财富 → 腾讯行情 双通道） ================== */
@@ -710,22 +750,16 @@ function autoTick(on){
 
 /* ================== 初始化 ================== */
 function refreshAll(){
-  fillEvNotes();initRateFilter();strip();kpis();homeAlerts();renderMain();renderFocus();renderRedeem();renderMature();renderRevise();renderWatch();renderAnn();renderPos();chartDlow();chartRate();
+  fillEvNotes();initRateFilter();strip();kpis();homeAlerts();renderMain();renderFocus();renderRedeem();renderMature();renderRevise();renderWatch();renderPos();chartDlow();chartRate();
 }
+window.addEventListener('resize',()=>{chartDlow();chartRate()});
 
 /* ===== 云端数据加载（data.json：GitHub Actions 每个交易日约 08:30 生成） ===== */
-let ANN = []; let CLOUD_TIME = '';
-function renderAnn(){
-  const el = document.getElementById('annFeed'); if(!el) return;
-  if(!ANN.length){ el.innerHTML = '<p class="muted" style="font-size:13px">近 14 天未抓到 13 只重点转债相关公告（赎回/下修/回售/评级/兑付等）。</p>'; return; }
-  el.innerHTML = '<table style="width:100%"><thead><tr><th style="width:100px">日期</th><th style="width:100px">转债</th><th>公告标题（点击打开东方财富公告原文）</th></tr></thead><tbody>'
-    + ANN.map(a=>'<tr><td class="muted">'+a.date+'</td><td><b>'+a.bond+'</b></td><td><a href="'+a.url+'" target="_blank" style="color:#1a6fb5">'+a.title+'</a></td></tr>').join('')
-    + '</tbody></table>';
-}
-function applyCloud(d){
-  if(!d) return;
-  (d.cb||[]).forEach(o=>{
-    const r = CB.find(c=>c[0]===String(o.code)); if(!r) return;
+let CLOUD_TIME='';
+function applyCloud(x){
+  if(!x) return;
+  (x.cb||[]).forEach(o=>{
+    const r = CB.find(k=>k[0]===String(o.code)); if(!r) return;
     if(+o.price>0) r[5]=+o.price;
     if(o.chg!=null&&isFinite(+o.chg)) r[6]=+o.chg;
     if(o.stockChg!=null&&isFinite(+o.stockChg)) r[7]=+o.stockChg;
@@ -733,12 +767,30 @@ function applyCloud(d){
     if(o.premium!=null&&isFinite(+o.premium)) r[9]=+o.premium;
     if(+o.amount>0) r[13]=+o.amount;
   });
-  if(d.ann) ANN = d.ann;
-  if(d.event_base) EVENT_BASE = d.event_base;
-  CLOUD_TIME = d.generated || '';
+  // v3：云端正股价 → 更新下修监控页「正股价」列与触发判断；并按 转股价×正股价 重算转股价值/溢价率
+  const _stk = x.stk || {};
+  CB.forEach(c=>{
+    const _o = (x.cb||[]).find(k=>String(k.code)===c[0]);
+    const _sp = (_o && +_o.stockPrice>0) ? +_o.stockPrice : (_stk[c[2]] && +_stk[c[2]].p>0 ? +_stk[c[2]].p : 0);
+    if(_sp>0) c[15] = _sp;
+    const _rv = REVISE2.find(v=>v[0]===c[0]);
+    if(_rv && _sp>0){
+      _rv[3] = _sp.toFixed(2);
+      const _tg = parseFloat(String(_rv[2]).replace(/[^\d.]/g,''));
+      if(isFinite(_tg) && _tg>0 && !/已下修/.test(_rv[4])) _rv[4] = _sp<_tg ? '低于触发价(云)' : '高于触发价(云)';
+      const _cp = parseFloat(String(_rv[1]).replace(/[^\d.]/g,''));
+      if(isFinite(_cp) && _cp>0 && c[5]>0){
+        const _cv = 100/_cp*_sp;
+        if(_cv>0){ c[8] = +_cv.toFixed(2); c[9] = +((c[5]/_cv-1)*100).toFixed(2); }
+      }
+    }
+  });
+  if(x.ann){ ANN=x.ann; ANN_LASTQ=x.generated||''; renderAnn(); }
+  if(x.event_base) EVENT_BASE = x.event_base;
+  CLOUD_TIME = x.generated || '';
   document.getElementById('today').textContent = ' 云端数据 ' + CLOUD_TIME;
   document.querySelectorAll('.evnote').forEach(el=>el.textContent =
-    '✓ 云端自动维护：行情与公告最后更新 '+CLOUD_TIME+'（每个交易日约 08:30，北京时间）。公告由东方财富公告接口按关键词（赎回/下修/回售/评级/兑付等）自动筛查，重大公告请同时以上交所 / 深交所 / 巨潮资讯网原文为准。');
+    '✓ 云端自动维护：行情与公告最后更新 '+CLOUD_TIME+'（每个交易日约 08:30，北京时间）。公告由东方财富公告接口按关键词自动筛查，重大公告请同时以上交所 / 深交所 / 巨潮资讯网原文为准。');
   refreshAll();
 }
 async function loadCloud(){
@@ -747,8 +799,8 @@ async function loadCloud(){
     if(r.ok) applyCloud(await r.json());
   }catch(e){}
 }
-window.addEventListener('resize',()=>{chartDlow();chartRate()});
 refreshAll();
+renderAnn();
 loadCloud();
 </script>
 </body>
