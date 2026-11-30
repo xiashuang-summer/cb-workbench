@@ -1,100 +1,205 @@
 {
- "generated": "2026-11-30 15:40",
- "quote_src": "腾讯行情(仅转债)",
+ "generated": "2026-11-30 17:02",
+ "quote_src": "腾讯行情(转债+正股)",
  "cb": [
   {
    "code": "118077",
    "price": 184.028,
    "chg": 19.3,
-   "convValue": 44.82,
-   "premium": 100.0
+   "stockChg": 6.6,
+   "stockPrice": 28.73,
+   "convValue": 64.39,
+   "premium": 185.81,
+   "selfcalc": 1
   },
   {
    "code": "127056",
    "price": 112.937,
    "chg": 0.67,
-   "convValue": 25.0,
-   "premium": 100.0
+   "stockChg": 0.39,
+   "stockPrice": 12.8,
+   "convValue": 93.5,
+   "premium": 20.79,
+   "selfcalc": 1
   },
   {
    "code": "127040",
    "price": 113.731,
    "chg": 1.74,
-   "convValue": 9.02,
-   "premium": 100.0
+   "stockChg": -0.41,
+   "stockPrice": 7.36,
+   "convValue": 102.94,
+   "premium": 10.49,
+   "selfcalc": 1
   },
   {
    "code": "127049",
    "price": 103.182,
    "chg": 0.78,
-   "convValue": 14.45,
-   "premium": 100.0
+   "stockChg": 0.75,
+   "stockPrice": 6.75,
+   "convValue": 66.63,
+   "premium": 54.85,
+   "selfcalc": 1
   },
   {
    "code": "127047",
    "price": 122.334,
    "chg": 1.48,
-   "convValue": 13.53,
-   "premium": 100.0
+   "stockChg": -0.19,
+   "stockPrice": 5.35,
+   "convValue": 104.9,
+   "premium": 16.62,
+   "selfcalc": 1
   },
   {
    "code": "127050",
    "price": 121.189,
    "chg": 0.99,
-   "convValue": 34.85,
-   "premium": 100.0
+   "stockChg": -1.37,
+   "stockPrice": 12.92,
+   "convValue": 97.0,
+   "premium": 24.94,
+   "selfcalc": 1
   },
   {
    "code": "127045",
    "price": 110.916,
    "chg": -0.08,
-   "convValue": 47.91,
-   "premium": 100.0
+   "stockChg": -1.7,
+   "stockPrice": 42.22,
+   "convValue": 97.46,
+   "premium": 13.81,
+   "selfcalc": 1
   },
   {
    "code": "113691",
    "price": 119.328,
    "chg": 3.02,
-   "convValue": 2.0,
-   "premium": 100.0
+   "stockChg": 0.53,
+   "stockPrice": 1.91,
+   "convValue": 95.5,
+   "premium": 24.95,
+   "selfcalc": 1
   },
   {
    "code": "123107",
    "price": 109.1,
    "chg": 0.45,
-   "convValue": 17.82,
-   "premium": 100.0
+   "stockChg": -0.78,
+   "stockPrice": 16.46,
+   "convValue": 102.3,
+   "premium": 6.65,
+   "selfcalc": 1
   },
   {
    "code": "118076",
    "price": 163.924,
    "chg": -0.83,
-   "convValue": 86.4,
-   "premium": 100.0
+   "stockChg": 5.91,
+   "stockPrice": 67.55,
+   "convValue": 78.18,
+   "premium": 109.67,
+   "selfcalc": 1
   },
   {
    "code": "113058",
    "price": 116.298,
    "chg": 0.26,
-   "convValue": 9.39,
-   "premium": 100.0
+   "stockChg": 0.91,
+   "stockPrice": 4.43,
+   "convValue": 98.88,
+   "premium": 17.61,
+   "selfcalc": 1
   },
   {
    "code": "127061",
    "price": 84.794,
    "chg": -0.71,
-   "convValue": 13.21,
-   "premium": 100.0
+   "stockChg": -0.35,
+   "stockPrice": 2.88,
+   "convValue": 83.0,
+   "premium": 2.16,
+   "selfcalc": 1
   },
   {
    "code": "118070",
    "price": 133.02,
    "chg": 1.54,
-   "convValue": 43.84,
-   "premium": 100.0
+   "stockChg": 3.7,
+   "stockPrice": 29.46,
+   "convValue": 67.4,
+   "premium": 97.36,
+   "selfcalc": 1
   }
  ],
- "stk": {},
+ "stk": {
+  "688150": {
+   "p": 28.73,
+   "chg": 6.6,
+   "bond": "莱特转债"
+  },
+  "000708": {
+   "p": 12.8,
+   "chg": 0.39,
+   "bond": "中特转债"
+  },
+  "002091": {
+   "p": 7.36,
+   "chg": -0.41,
+   "bond": "国泰转债"
+  },
+  "000876": {
+   "p": 6.75,
+   "chg": 0.75,
+   "bond": "希望转2"
+  },
+  "002798": {
+   "p": 5.35,
+   "chg": -0.19,
+   "bond": "帝欧转债"
+  },
+  "002984": {
+   "p": 12.92,
+   "chg": -1.37,
+   "bond": "麒麟转债"
+  },
+  "002714": {
+   "p": 42.22,
+   "chg": -1.7,
+   "bond": "牧原转债"
+  },
+  "603077": {
+   "p": 1.91,
+   "chg": 0.53,
+   "bond": "和邦转债"
+  },
+  "300498": {
+   "p": 16.46,
+   "chg": -0.78,
+   "bond": "温氏转债"
+  },
+  "688605": {
+   "p": 67.55,
+   "chg": 5.91,
+   "bond": "先锋转债"
+  },
+  "601686": {
+   "p": 4.43,
+   "chg": 0.91,
+   "bond": "友发转债"
+  },
+  "000723": {
+   "p": 2.88,
+   "chg": -0.35,
+   "bond": "美锦转债"
+  },
+  "688484": {
+   "p": 29.46,
+   "chg": 3.7,
+   "bond": "南芯转债"
+  }
+ },
  "ann": [
   {
    "code": "118070",
