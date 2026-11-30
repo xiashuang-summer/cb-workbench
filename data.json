@@ -1,125 +1,132 @@
 {
- "generated": "2026-11-27 15:40 (seed)",
- "quote_src": "聚源(种子)",
+ "generated": "2026-11-30 10:50",
+ "quote_src": "腾讯行情(仅转债)",
  "cb": [
   {
    "code": "118077",
-   "price": 156.13,
-   "chg": 10.14,
-   "stockChg": 0.0,
-   "convValue": 53.29,
-   "premium": 166.0,
-   "amount": 5.23
+   "price": 166.585,
+   "chg": 8.0,
+   "convValue": 44.82,
+   "premium": 100.0
   },
   {
    "code": "127056",
-   "price": 111.35,
-   "chg": 1.69,
-   "stockChg": 0.0,
-   "convValue": 94.3,
-   "premium": 16.1,
-   "amount": 1.4
+   "price": 112.397,
+   "chg": 0.19,
+   "convValue": 25.0,
+   "premium": 100.0
   },
   {
    "code": "127040",
-   "price": 112.3,
-   "chg": 2.55,
-   "stockChg": 0.0,
-   "convValue": 101.4,
-   "premium": 8.0,
-   "amount": 0.62
+   "price": 113.277,
+   "chg": 1.34,
+   "convValue": 9.02,
+   "premium": 100.0
   },
   {
    "code": "127049",
-   "price": 102.8,
-   "chg": 0.98,
-   "stockChg": 0.0,
-   "convValue": 65.45,
-   "premium": 55.5,
-   "amount": 0.83
+   "price": 103.312,
+   "chg": 0.9,
+   "convValue": 14.45,
+   "premium": 100.0
   },
   {
    "code": "127047",
-   "price": 120.36,
-   "chg": 2.76,
-   "stockChg": 5.86,
-   "convValue": 97.06,
-   "premium": 20.7,
-   "amount": 0.17
+   "price": 121.487,
+   "chg": 0.78,
+   "convValue": 13.53,
+   "premium": 100.0
   },
   {
    "code": "127050",
-   "price": 119.41,
-   "chg": 2.98,
-   "stockChg": 2.18,
-   "convValue": 96.25,
-   "premium": 20.5,
-   "amount": 0.67
+   "price": 120.508,
+   "chg": 0.42,
+   "convValue": 34.85,
+   "premium": 100.0
   },
   {
    "code": "127045",
-   "price": 111.09,
-   "chg": 1.64,
-   "stockChg": -1.06,
-   "convValue": 99.77,
-   "premium": 9.6,
-   "amount": 2.36
+   "price": 111.353,
+   "chg": 0.32,
+   "convValue": 47.91,
+   "premium": 100.0
   },
   {
    "code": "113691",
-   "price": 115.87,
-   "chg": 3.08,
-   "stockChg": 0.0,
-   "convValue": 91.5,
-   "premium": 22.9,
-   "amount": 3.01
+   "price": 116.211,
+   "chg": 0.33,
+   "convValue": 2.0,
+   "premium": 100.0
   },
   {
    "code": "123107",
-   "price": 109.2,
-   "chg": 0.18,
-   "stockChg": 0.0,
-   "convValue": 105.72,
-   "premium": 3.1,
-   "amount": 2.37
+   "price": 109.229,
+   "chg": 0.56,
+   "convValue": 17.82,
+   "premium": 100.0
   },
   {
    "code": "118076",
-   "price": 160.0,
-   "chg": 15.79,
-   "stockChg": 0.0,
-   "convValue": 61.52,
-   "premium": 124.6,
-   "amount": 4.33
+   "price": 162.39,
+   "chg": -1.76,
+   "convValue": 86.4,
+   "premium": 100.0
   },
   {
    "code": "113058",
-   "price": 115.74,
-   "chg": 3.34,
-   "stockChg": 0.0,
-   "convValue": 95.09,
-   "premium": 17.8,
-   "amount": 0.8
+   "price": 115.586,
+   "chg": -0.36,
+   "convValue": 9.39,
+   "premium": 100.0
   },
   {
    "code": "127061",
-   "price": 85.27,
-   "chg": 2.82,
-   "stockChg": 3.23,
-   "convValue": 80.4,
-   "premium": 3.1,
-   "amount": 1.3
+   "price": 83.603,
+   "chg": -2.1,
+   "convValue": 13.21,
+   "premium": 100.0
   },
   {
    "code": "118070",
-   "price": 130.84,
-   "chg": 7.3,
-   "stockChg": 0.0,
-   "convValue": 59.83,
-   "premium": 103.8,
-   "amount": 1.86
+   "price": 130.049,
+   "chg": -0.73,
+   "convValue": 43.84,
+   "premium": 100.0
   }
  ],
- "ann": [],
+ "ann": [
+  {
+   "code": "118070",
+   "bond": "南芯转债",
+   "stock": "南芯科技",
+   "title": "南芯科技:关于“南芯转债”预计触发转股价格向下修正条件的提示性公告",
+   "date": "2026-11-27",
+   "url": "https://data.eastmoney.com/notices/detail/688484/AN202611261832070288.html"
+  },
+  {
+   "code": "118070",
+   "bond": "南芯转债",
+   "stock": "南芯科技",
+   "title": "南芯科技:关于限制性股票归属不调整“南芯转债”转股价格的公告",
+   "date": "2026-11-21",
+   "url": "https://data.eastmoney.com/notices/detail/688484/AN202611201831904188.html"
+  },
+  {
+   "code": "127050",
+   "bond": "麒麟转债",
+   "stock": "森麒麟",
+   "title": "森麒麟:关于向下修正可转换公司债券转股价格的公告",
+   "date": "2026-11-20",
+   "url": "https://data.eastmoney.com/notices/detail/002984/AN202611191831867046.html"
+  },
+  {
+   "code": "118076",
+   "bond": "先锋转债",
+   "stock": "先锋精科",
+   "title": "先锋精科:先锋精科关于不向下修正“先锋转债”转股价格的公告",
+   "date": "2026-11-20",
+   "url": "https://data.eastmoney.com/notices/detail/688605/AN202611191831865668.html"
+  }
+ ],
  "event_base": "2026-11-27"
 }
