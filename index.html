@@ -184,7 +184,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 
 <div class="view" id="v-redeem"><div class="evnote"></div><div class="card"><h3>强赎进度监控（正股价 ≥ 转股价×130% 计数）</h3><div class="tbl-wrap"><table id="redeemTbl" style="min-width:800px"></table></div></div></div>
 
-<div class="view" id="v-mature"><div class="evnote"></div><div class="card"><h3>临期转债监测（重点监控清单 · 13 只，按剩余天数排序）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债；高亮行为剩余期限 &lt; 1 年的临期券，请关注到期兑付价、最后交易日与转股截止日。</p><div class="tbl-wrap"><table id="matureTbl" style="min-width:1000px"></table></div></div></div>
+<div class="view" id="v-mature"><div class="evnote"></div><div class="card"><h3>临期转债监测（重点监控清单 · 13 只，按剩余天数排序）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债；高亮行为剩余期限 &lt; 1 年的临期券，「剩余(天)」= 今天 → 到期日的动态倒数，每天打开页面自动更新；最后交易日通常早于到期日 2~4 个交易日，实际以赎回公告为准。</p><div class="tbl-wrap"><table id="matureTbl" style="min-width:1000px"></table></div></div></div>
 
 <div class="view" id="v-revise"><div class="evnote"></div><div class="card"><h3>下修动态跟踪（重点监控清单 · 13 只）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债；转股价/触发价/正股价为 2026-11-26 数据，标注「估」的触发价按 85% 条款估算，其余为聚源库真实条款数据。2026-11-30 已按云端公告核对，无新的转股价调整。「正股价」列与触发判断已由云端每个交易日自动更新（东方财富最新价），转股价/修正触发价仍为条款快照，以公告为准。</p><div class="tbl-wrap"><table id="reviseTbl" style="min-width:900px"></table></div></div></div>
 
@@ -266,6 +266,10 @@ const REVISE2 = [
 ];
 
 
+
+/* 到期日（聚源条款）——「剩余天数」按打开页面当天动态重算，每日自动更新 */
+const MDATE={"118077":"2032-09-29","127056":"2028-02-25","127040":"2027-07-07","127049":"2027-11-02","127047":"2027-10-25","127050":"2027-11-11","127045":"2027-08-16","113691":"2030-10-28","123107":"2027-03-29","118076":"2032-08-06","113058":"2028-03-30","127061":"2028-04-20","118070":"2032-06-18"};
+CB.forEach(r=>{const m=MDATE[r[0]];if(m){const dd=(new Date(m+'T15:00:00+08:00')-new Date())/86400000;if(isFinite(dd)&&dd>0)r[12]=+(dd/365).toFixed(3);}});
 
 /* ================== 工具 ================== */
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
@@ -554,11 +558,10 @@ function renderRedeem(){
   (recs.length?recs.map(r=>`<tr><td class="l nm">${r.name}</td><td class="muted">${r.code}</td><td><span class="rate ${rateCls(r.rating)}">${r.rating}</span></td><td><b>${fmt(r.price)}</b></td><td>${fmt(r.prem,1)}%</td><td class="l">${r.sn}</td><td class="l muted">${REDEEM_NOTES[r.code]||'—'}</td></tr>`).join(''):'<tr><td colspan=7 class="empty">暂无强赎计数中的转债</td></tr>')+'</tbody>';
 }
 function renderMature(){
-  const MDATE={"118077":"2032-09-29","127056":"2028-02-25","127040":"2027-07-07","127049":"2027-11-02","127047":"2027-10-25","127050":"2027-11-11","127045":"2027-08-16","113691":"2030-10-28","123107":"2027-03-29","118076":"2032-08-06","113058":"2028-03-30","127061":"2028-04-20","118070":"2032-06-18"};
-  const REDP={"127040":"到期赎回价 108 元/张","127047":"到期赎回价 115 元/张(含末利)"};
+    const REDP={"127040":"到期赎回价 108 元/张","127047":"到期赎回价 115 元/张(含末利)"};
   const fmap={};CB.map(rec).forEach(r=>fmap[r.code]=r);
   const recs=FOCUS.filter(c=>fmap[c]).map(c=>fmap[c]).sort((a,b)=>a.years-b.years);
-  $('#matureTbl').innerHTML='<thead><tr><th class="l">转债</th><th>代码</th><th>评级</th><th>价格</th><th>转股溢价</th><th>纯债溢价</th><th>到期日</th><th>剩余(天)</th><th>剩余规模</th><th class="l">提示</th></tr></thead><tbody>'+
+  $('#matureTbl').innerHTML='<thead><tr><th class="l">转债</th><th>代码</th><th>评级</th><th>价格</th><th>转股溢价</th><th>纯债溢价</th><th>到期日</th><th>剩余(天)·至到期</th><th>剩余规模</th><th class="l">提示</th></tr></thead><tbody>'+
   recs.map(r=>{
     const d=Math.round(r.years*365),near=d<365;
     let tip;
