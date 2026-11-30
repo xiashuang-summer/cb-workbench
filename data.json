@@ -1,192 +1,100 @@
 {
- "generated": "2026-11-30 11:33",
- "quote_src": "东方财富",
+ "generated": "2026-11-30 15:40",
+ "quote_src": "腾讯行情(仅转债)",
  "cb": [
   {
    "code": "118077",
-   "price": 167.375,
-   "chg": 8.51,
-   "stockChg": 5.31,
-   "stockPrice": 28.38,
+   "price": 184.028,
+   "chg": 19.3,
    "convValue": 44.82,
    "premium": 100.0
   },
   {
    "code": "127056",
-   "price": 112.981,
-   "chg": 0.71,
-   "stockChg": -1.1,
-   "stockPrice": 12.61,
+   "price": 112.937,
+   "chg": 0.67,
    "convValue": 25.0,
    "premium": 100.0
   },
   {
    "code": "127040",
-   "price": 113.713,
-   "chg": 1.73,
-   "stockChg": -0.41,
-   "stockPrice": 7.36,
+   "price": 113.731,
+   "chg": 1.74,
    "convValue": 9.02,
    "premium": 100.0
   },
   {
    "code": "127049",
-   "price": 103.399,
-   "chg": 0.99,
-   "stockChg": 0.6,
-   "stockPrice": 6.74,
+   "price": 103.182,
+   "chg": 0.78,
    "convValue": 14.45,
    "premium": 100.0
   },
   {
    "code": "127047",
-   "price": 121.4,
-   "chg": 0.7,
-   "stockChg": -0.19,
-   "stockPrice": 5.35,
+   "price": 122.334,
+   "chg": 1.48,
    "convValue": 13.53,
    "premium": 100.0
   },
   {
    "code": "127050",
-   "price": 120.537,
-   "chg": 0.45,
-   "stockChg": -1.53,
-   "stockPrice": 12.9,
+   "price": 121.189,
+   "chg": 0.99,
    "convValue": 34.85,
    "premium": 100.0
   },
   {
    "code": "127045",
-   "price": 111.7,
-   "chg": 0.63,
-   "stockChg": -0.75,
-   "stockPrice": 42.63,
+   "price": 110.916,
+   "chg": -0.08,
    "convValue": 47.91,
    "premium": 100.0
   },
   {
    "code": "113691",
-   "price": 117.425,
-   "chg": 1.38,
-   "stockChg": 0.0,
-   "stockPrice": 1.9,
+   "price": 119.328,
+   "chg": 3.02,
    "convValue": 2.0,
    "premium": 100.0
   },
   {
    "code": "123107",
-   "price": 109.638,
-   "chg": 0.94,
-   "stockChg": -0.36,
-   "stockPrice": 16.53,
+   "price": 109.1,
+   "chg": 0.45,
    "convValue": 17.82,
    "premium": 100.0
   },
   {
    "code": "118076",
-   "price": 167.5,
-   "chg": 1.33,
-   "stockChg": 3.43,
-   "stockPrice": 65.97,
+   "price": 163.924,
+   "chg": -0.83,
    "convValue": 86.4,
    "premium": 100.0
   },
   {
    "code": "113058",
-   "price": 116.15,
-   "chg": 0.13,
-   "stockChg": 0.46,
-   "stockPrice": 4.41,
+   "price": 116.298,
+   "chg": 0.26,
    "convValue": 9.39,
    "premium": 100.0
   },
   {
    "code": "127061",
-   "price": 84.159,
-   "chg": -1.45,
-   "stockChg": -1.04,
-   "stockPrice": 2.86,
+   "price": 84.794,
+   "chg": -0.71,
    "convValue": 13.21,
    "premium": 100.0
   },
   {
    "code": "118070",
-   "price": 131.83,
-   "chg": 0.63,
-   "stockChg": 4.05,
-   "stockPrice": 29.56,
+   "price": 133.02,
+   "chg": 1.54,
    "convValue": 43.84,
    "premium": 100.0
   }
  ],
- "stk": {
-  "688150": {
-   "p": 28.38,
-   "chg": 5.31,
-   "bond": "莱特转债"
-  },
-  "000708": {
-   "p": 12.61,
-   "chg": -1.1,
-   "bond": "中特转债"
-  },
-  "002091": {
-   "p": 7.36,
-   "chg": -0.41,
-   "bond": "国泰转债"
-  },
-  "000876": {
-   "p": 6.74,
-   "chg": 0.6,
-   "bond": "希望转2"
-  },
-  "002798": {
-   "p": 5.35,
-   "chg": -0.19,
-   "bond": "帝欧转债"
-  },
-  "002984": {
-   "p": 12.9,
-   "chg": -1.53,
-   "bond": "麒麟转债"
-  },
-  "002714": {
-   "p": 42.63,
-   "chg": -0.75,
-   "bond": "牧原转债"
-  },
-  "603077": {
-   "p": 1.9,
-   "chg": 0.0,
-   "bond": "和邦转债"
-  },
-  "300498": {
-   "p": 16.53,
-   "chg": -0.36,
-   "bond": "温氏转债"
-  },
-  "688605": {
-   "p": 65.97,
-   "chg": 3.43,
-   "bond": "先锋转债"
-  },
-  "601686": {
-   "p": 4.41,
-   "chg": 0.46,
-   "bond": "友发转债"
-  },
-  "000723": {
-   "p": 2.86,
-   "chg": -1.04,
-   "bond": "美锦转债"
-  },
-  "688484": {
-   "p": 29.56,
-   "chg": 4.05,
-   "bond": "南芯转债"
-  }
- },
+ "stk": {},
  "ann": [
   {
    "code": "118070",
