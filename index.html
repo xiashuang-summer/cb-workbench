@@ -768,9 +768,9 @@ function applyCloud(x){
     if(o.chg!=null&&isFinite(+o.chg)) r[6]=+o.chg;
     if(o.stockChg!=null&&isFinite(+o.stockChg)) r[7]=+o.stockChg;
     if(o.bondPrem!=null&&isFinite(+o.bondPrem)&&+o.bondPrem>-90&&+o.bondPrem<900) r[10]=+o.bondPrem; // 纯债溢价：东财估值口径，抓到才覆盖
-    if(REVISE2.some(v=>v[0]===r[0])){   // 防呆：转股价未在条款快照核对过的券（现仅温氏123107），不采用云端溢价/转股价值，保留快照值，避免数据中心过期转股价污染
-      if(+o.convValue>0) r[8]=+o.convValue;
-      if(o.premium!=null&&isFinite(+o.premium)) r[9]=+o.premium;
+    if(REVISE2.some(v=>v[0]===r[0])){   // 防呆：转股价未在条款快照核对过的券不采用云端溢价/转股价值，保留快照值；且仅认 fetch v3.5 的 selfcalc 自算标记，杜绝数据中心脏值
+      if(o.selfcalc===1&&+o.convValue>0) r[8]=+o.convValue;   // v3.5：仅采用云端自算值(selfcalc)，杜绝脏字段
+      if(o.selfcalc===1&&o.premium!=null&&isFinite(+o.premium)&&+o.premium>-95&&+o.premium<=500) r[9]=+o.premium;
     }
     if(+o.amount>0) r[13]=+o.amount;
   });

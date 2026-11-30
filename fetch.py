@@ -3,7 +3,8 @@
 可转债工作台 · 每日抓取脚本 v3（GitHub Actions 每个交易日约 08:30 北京时间运行）
 1) 东方财富 ulist 接口 → 13 只转债 + 13 只正股 的最新价/涨跌幅（失败自动切腾讯行情）
 2) 东方财富公告接口 → 13 只正股近 14 天的 赎回/下修/回售/评级/兑付 等公告
-3) 转股价值/溢价率优先自行计算：转股价(数据中心) × 正股价 → 转股价值 → 溢价率；数据缺失时退回数据中心原值
+3) 转股价值/溢价率一律自算：转股价(条款快照 CP_SNAPSHOT) × 正股价 → 转股价值 → 溢价率；算不出就不写（页面保留快照值）
+5) v3.5：腾讯备用通道同步抓正股价；自算结果带 selfcalc 标记；彻底移除数据中心溢价脏字段回退（"溢价100%"污染源头）
 4) v3 新增：data.json 写入每只正股最新价 stockPrice 与 stk 表 → 页面「正股价」列每日自动更新
 输出 data.json，页面打开时自动加载。
 """
@@ -29,6 +30,14 @@ BONDS = [
     ("127061", "美锦转债", "000723", "美锦能源"),
     ("118070", "南芯转债", "688484", "南芯科技"),
 ]
+# v3.5 转股价条款快照（2026-11-27 核对 / 11-30 补温氏 16.09）：自算溢价优先用它，防数据中心过期转股价
+CP_SNAPSHOT = {
+    "118077": 44.62, "127056": 13.69, "127040": 7.15, "127049": 10.13,
+    "127047": 5.10,  "127050": 13.32, "127045": 43.32, "113691": 2.00,
+    "123107": 16.09, "118076": 86.40, "113058": 4.48,  "127061": 3.47,
+    "118070": 43.71,
+}
+
 ANN_KW = re.compile(r"赎回|下修|向下修正|价格修正|转股价|回售|评级|付息|兑付|到期|摘牌|募集资金改变用途")
 ANN_DAYS = 14
 
@@ -52,7 +61,8 @@ def em_quotes():
     return out
 
 def tx_quotes():
-    qs = ",".join(("sh" if b[0].startswith("11") else "sz") + b[0] for b in BONDS)
+    qs = ",".join([("sh" if b[0].startswith("11") else "sz") + b[0] for b in BONDS] +
+                  [("sh" if b[2][0] == "6" else "sz") + b[2] for b in BONDS])
     r = requests.get("https://qt.gtimg.cn/q=" + qs, headers=UA, timeout=15)
     r.encoding = "gbk"
     out = {}
@@ -131,7 +141,7 @@ def main():
     except Exception as e:
         print("EM quotes fail: %s, fallback tencent" % e)
         try:
-            quotes = tx_quotes(); src = "腾讯行情(仅转债)"
+            quotes = tx_quotes(); src = "腾讯行情(转债+正股)"
         except Exception as e2:
             print("TX quotes fail: %s" % e2)
     prem = {}
@@ -156,14 +166,14 @@ def main():
                 row["stockPrice"] = sq["p"]
                 stk[scode] = {"p": sq["p"], "chg": sq["chg"], "bond": bname}
         p = prem.get(bcode) or {}
-        cp, sp, price = p.get("convPrice"), row.get("stockPrice"), row.get("price")
+        cp = CP_SNAPSHOT.get(bcode) or p.get("convPrice")   # v3.5：条款快照转股价优先，防数据中心过期值
+        sp, price = row.get("stockPrice"), row.get("price")
         if cp and sp and price:
             cv = 100.0 / cp * sp                      # 自算转股价值 → 溢价率
             row["convValue"] = round(cv, 2)
             row["premium"] = round((price / cv - 1) * 100, 2)
-        else:                                          # 数据不全时退回数据中心原值
-            if p.get("convValue") is not None: row["convValue"] = p["convValue"]
-            if p.get("premium") is not None:   row["premium"] = p["premium"]
+            row["selfcalc"] = 1                       # v3.5：自算标记，页面认此标记才采用
+        # v3.5：自算失败时不再回退数据中心溢价字段（"溢价100%"脏值来源），留空由页面保留快照值
         if p.get("bp") is not None: row["bondPrem"] = p["bp"]     # 纯债溢价率（东财估值口径，抓到才写）
         cb.append(row)
 
