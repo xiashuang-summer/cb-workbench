@@ -6,7 +6,7 @@
 3) 东方财富数据中心 → 转股价值/转股溢价率（尽力获取，失败则保留旧值）
 输出 data.json，页面打开时自动加载。
 """
-import re, json, time, datetime, requests
+import io, re, json, time, datetime, requests
 
 TZ = datetime.timezone(datetime.timedelta(hours=8))
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
