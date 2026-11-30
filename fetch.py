@@ -85,9 +85,11 @@ def em_premium():
         cp = pick("CONV_PRICE", "TRANSFER_PRICE", "CONVERT_PRICE")
         cv = pick("TRANSFER_VALUE", "CONV_VALUE", "TRANSFER_VALUE_NEW")
         pr = pick("CONV_PREMIUM_RATIO", "TRANSFER_PREMIUM_RATIO", "CONVERT_PREMIUM_RATIO", "PREMIUM_RATIO")
+        bp = pick("PURE_BOND_PREMIUM_RATIO", "PURE_BOND_PREMIUM", "PURE_DEBT_PREMIUM_RATIO", "BOND_PREMIUM_RATIO")
         if pr is not None and not (-90 <= pr <= 500): pr = None   # 明显异常值丢弃
-        if code and (cp is not None or cv is not None or pr is not None):
-            out[code] = {"convPrice": cp, "convValue": cv, "premium": pr}
+        if bp is not None and not (-90 <= bp <= 900): bp = None
+        if code and (cp is not None or cv is not None or pr is not None or bp is not None):
+            out[code] = {"convPrice": cp, "convValue": cv, "premium": pr, "bp": bp}
     return out
 
 def em_ann():
@@ -162,6 +164,7 @@ def main():
         else:                                          # 数据不全时退回数据中心原值
             if p.get("convValue") is not None: row["convValue"] = p["convValue"]
             if p.get("premium") is not None:   row["premium"] = p["premium"]
+        if p.get("bp") is not None: row["bondPrem"] = p["bp"]     # 纯债溢价率（东财估值口径，抓到才写）
         cb.append(row)
 
     data = {"generated": now, "quote_src": src, "cb": cb, "stk": stk, "ann": ann,
