@@ -185,9 +185,16 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
   <div class="alerts" id="focusAlerts"></div>
 </div>
 
-<div class="view" id="v-redeem"><div class="evnote"></div><div class="card"><h3>强赎进度监控（正股价 ≥ 转股价×130% 计数）</h3><div class="tbl-wrap"><table id="redeemTbl" style="min-width:800px"></table></div></div></div>
+<div class="view" id="v-redeem"><div class="evnote"></div><div class="card">
+<h3>强赎进度监控（重点监控清单 · 13 只 · 正股价 ≥ 转股价×130% 计数）</h3>
+<div class="chips" id="redeemSum" style="margin-bottom:10px"></div>
+<p class="muted" style="margin-bottom:10px;font-size:12.5px">条款（聚源 2026-12-01 逐只核对，13 只一致）：转股期内，连续 30 个交易日中至少 15 个交易日收盘价 ≥ 当期转股价×130%，公司<b>有权</b>按面值+当期应计利息赎回——达标后是否赎回由董事会决定，也可能公告不赎回。「强赎触发价」= 转股价×1.3 实时换算；「计数进度」由云端每日抓正股近 30 个交易日收盘价自动统计（GitHub 海外 IP 偶尔抓不到时显示 —）；转股期未开放的券计数不生效。达标≠立即赎回，最终以「可能强制赎回」公告为准，见下方公告卡。</p>
+<div class="tbl-wrap"><table id="redeemTbl" style="min-width:1100px"></table></div>
+<h3 style="margin-top:16px">🔔 强赎相关公告（近 14 天自动筛选：赎回 / 摘牌）</h3>
+<div id="redeemAnn"></div>
+</div></div>
 
-<div class="view" id="v-mature"><div class="evnote"></div><div class="card"><h3>临期转债监测（重点监控清单 · 13 只，按剩余天数排序）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债；高亮行为剩余期限 &lt; 1 年的临期券，「剩余(天)」= 今天 → 到期日的动态倒数，每天打开页面自动更新；最后交易日通常早于到期日 2~4 个交易日，实际以赎回公告为准。「纯债溢价」是盘后估值类数字（各家算法不同：先锋 iFinD 约 65% vs 本页 37%），云端若抓到东方财富估值则每日更新（东财口径），抓不到时保留 11-26 聚源估值；精确值以 iFinD 为准。</p><div class="tbl-wrap"><table id="matureTbl" style="min-width:1000px"></table></div></div></div>
+<div class="view" id="v-mature"><div class="evnote"></div><div class="card"><h3>临期转债监测（重点监控清单 · 13 只，按剩余天数排序）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债。「剩余(天)」= 今天 → 到期日的动态倒数，每天打开自动重算；底色分级：红 ≤90 天、橙 ≤180 天、浅红 <1 年。最后交易日通常早于到期日 2~4 个交易日，以赎回/兑付公告为准（本页面下方新增「临期相关公告」卡片，云端每日自动筛查）。「剩余规模」抓到东财当日剩余存量时显示并标注「云」，抓不到保留 11-26 聚源快照——注意转股会导致存量持续减少。「纯债溢价」为盘后估值（各家算法不同），东财口径抓到才更新，抓不到保留聚源快照；精确值以 iFinD 为准。到期赎回价目前仅核对过国泰 108 / 帝欧 115（含末利），全表待聚源条款核对后补齐。</p><div class="tbl-wrap"><table id="matureTbl" style="min-width:1000px"></table></div></div><div class="card" style="margin-top:14px"><h3>🔔 临期相关公告（赎回 / 兑付 / 到期 / 摘牌 / 付息 · 云端每日筛查，首页公告的临期专项视图）</h3><div id="matureAnn"></div></div></div>
 
 <div class="view" id="v-revise"><div class="evnote"></div><div class="card"><h3>下修动态跟踪（重点监控清单 · 13 只）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债；转股价/修正触发价/条款为 2026-11-26 聚源条款快照，2026-12-01 已按聚源逐只核对触发比例（中特/希望转2/牧原/帝欧=80%、温氏=90%、其余=85%，计数机制均 15/30）——温氏修正触发价由 13.68 修正为 14.48，先锋转股起始日按募集说明书修正为 2027-02-12。「正股价」「距触发」「计数进度」「转股起始日」「最近一次调整」由云端每个交易日自动更新；下修/赎回等以交易所公告原文为准。</p><div id="reviseSum" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
 <div class="tbl-wrap"><table id="reviseTbl" style="min-width:1360px"></table></div></div></div>
@@ -560,29 +567,104 @@ function renderFocus(){
 }
 
 /* ================== 强赎 / 临期 / 下修 ================== */
-function renderRedeem(){
-  const recs=CB.map(rec).filter(r=>r.tags.includes('redeem')||r.tags.includes('ann')||REDEEM_NOTES[r.code]);
-  $('#redeemTbl').innerHTML='<thead><tr><th class="l">转债</th><th>代码</th><th>评级</th><th>价格</th><th>溢价率</th><th class="l">正股</th><th class="l">状态 / 备注</th></tr></thead><tbody>'+
-  (recs.length?recs.map(r=>`<tr><td class="l nm">${r.name}</td><td class="muted">${r.code}</td><td><span class="rate ${rateCls(r.rating)}">${r.rating}</span></td><td><b>${fmt(r.price)}</b></td><td>${fmt(r.prem,1)}%</td><td class="l">${r.sn}</td><td class="l muted">${REDEEM_NOTES[r.code]||'—'}</td></tr>`).join(''):'<tr><td colspan=7 class="empty">暂无强赎计数中的转债</td></tr>')+'</tbody>';
+function redeemRows(){
+  const cmap={};CB.map(rec).forEach(r=>cmap[r.code]=r);
+  const t=new Date(), todayS=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+  return FOCUS.filter(c=>cmap[c]).map(code=>{
+    const rv=REVISE2.find(v=>v[0]===code);
+    const cp=rv?(parseFloat(String(rv[1]).replace(/[^\d.]/g,''))||0):0;
+    const sp=rv?(parseFloat(String(rv[3]).replace(/[^\d.]/g,''))||0):0;
+    const cs=CLOUD_CONV[code]||CONVMAP[code]||'';
+    const rc=CLOUD_RC[code];
+    const gap=(cp&&sp>0)?(sp/(cp*1.3)*100-100):null;
+    return {code:code,c:cmap[code],cp:cp,trig:cp?+(cp*1.3).toFixed(2):0,sp:sp,gap:gap,
+      open:!!cs&&String(cs)<=todayS,d:(rc&&rc.over!=null)?rc.over:null,req:(rc&&rc.req)||15,cs:cs||'—'};
+  });
 }
+function renderRedeem(){
+  const el=document.getElementById('redeemSum');
+  const rows=redeemRows();
+  const done=rows.filter(o=>o.open&&o.d!=null&&o.d>=o.req).length;
+  const cnting=rows.filter(o=>o.open&&o.d!=null&&o.d>0&&o.d<o.req);
+  const maxd=cnting.length?Math.max.apply(null,cnting.map(o=>o.d)):null;
+  const closed=rows.filter(o=>!o.open).length;
+  const near10=rows.filter(o=>o.open&&o.gap!=null&&o.gap<=10&&o.gap>0).length;
+  if(el)el.innerHTML=[
+    '已达标（盯公告）'+done+' 只',
+    '计数中 '+cnting.length+' 只'+(maxd!=null?(' · 最高 '+maxd+'/15'):''),
+    near10?('⚠ 距触发 ≤10% '+near10+' 只'):'',
+    '转股期未开放 '+closed+' 只',
+    '条款：130% · 15/30（聚源 12-01 核对 13 只一致）',
+    CLOUD_TIME?('计数云端 '+CLOUD_TIME):'计数进度待云端抓取'
+  ].filter(Boolean).map(t=>'<span class="chip" style="cursor:default'+(/(已达标（盯公告）[1-9]|距触发 ≤10% [1-9])/.test(t)?';background:#fdecec;border-color:#f5b5b5;color:#c22':'')+'">'+t+'</span>').join('');
+  rows.sort((a,b)=>{ if(a.open!==b.open)return a.open?-1:1;
+    const va=a.gap==null?999:a.gap, vb=b.gap==null?999:b.gap; return va-vb; });
+  $('#redeemTbl').innerHTML='<thead><tr><th class="l">转债/正股</th><th>代码</th><th>现价</th><th>溢价率</th><th>转股价</th><th>强赎触发价<br><span style="font-weight:400;font-size:10px">转股价×130%</span></th><th>正股价(云·每日)</th><th>距触发(云)</th><th>计数进度<br><span style="font-weight:400;font-size:10px">30日内≥触发价</span></th><th>转股起始日</th><th>状态判断</th><th class="l">备注 / 近期公告</th></tr></thead><tbody>'+
+  rows.map(o=>{
+    const c=o.c;
+    let bar='<span class="muted">—</span>';
+    if(o.open&&o.d!=null){const fill='█'.repeat(Math.max(0,Math.min(10,Math.round(o.d/o.req*10))));
+      bar='<b class="'+(o.d>=o.req?'up':'')+'">'+o.d+'/'+o.req+'</b> <span class="'+(o.d>=o.req?'up':'muted')+'" style="font-size:10px;letter-spacing:-1px">'+fill+'</span>';}
+    let dist=o.gap==null?'<span class="muted">—</span>':(o.gap<=0?'<span class="up">已超触发'+(o.gap<=-10?' 超'+Math.abs(o.gap).toFixed(0)+'%':'')+'</span>':(o.gap<10?'<span class="up">'+o.gap.toFixed(1)+'%</span>':o.gap.toFixed(1)+'%'));
+    let tag;
+    if(!o.open)tag='<span class="tag t-blue" style="margin:0">未开放·'+o.cs+'</span>';
+    else if(o.d!=null&&o.d>=o.req)tag='<span class="tag t-red" style="margin:0">已达标！盯公告</span>';
+    else if(o.gap!=null&&o.gap<=0)tag='<span class="tag t-orange" style="margin:0">超触发价·计数中</span>';
+    else if(o.d!=null&&o.d>0)tag='<span class="tag t-orange" style="margin:0">计数中</span>';
+    else tag='<span class="tag t-green" style="margin:0">未触发</span>';
+    const annHit=(ANN||[]).filter(a=>a.code===o.code&&/赎回|摘牌/.test(a.title||''));
+    const note=(REDEEM_NOTES[o.code]||'')+(annHit.length?('　📢 '+annHit.map(a=>a.date+' '+a.title).join('；')):'');
+    const hl=(o.open&&o.d!=null&&o.d>=o.req)?' style="background:#fdecec"':'';
+    return '<tr'+hl+'><td class="l nm">'+c.name+'<small>'+c.sn+'</small></td><td class="muted">'+o.code+'</td><td><b class="'+(c.price<100?'down':'')+'">'+fmt(c.price)+'</b></td><td class="'+(c.prem>50?'up':'')+'">'+fmt(c.prem,1)+'%</td><td>'+o.cp+'</td><td><b>'+o.trig+'</b></td><td>'+(o.sp?o.sp.toFixed(2):'<span class="muted">—</span>')+'</td><td>'+dist+'</td><td>'+bar+'</td><td class="muted">'+o.cs+'</td><td>'+tag+'</td><td class="l muted" style="white-space:normal;max-width:340px">'+note+'</td></tr>';
+  }).join('')+'</tbody>';
+  renderRedeemAnn();
+}
+function renderRedeemAnn(){
+  const el=document.getElementById('redeemAnn'); if(!el) return;
+  if(!ANN.length){ el.innerHTML='<p class="muted" style="font-size:13px">等待云端公告数据（每交易日 08:30 自动更新）；也可回首页点「立即查询」浏览器直连核对。</p>'; return; }
+  const list=(ANN||[]).filter(a=>/赎回|摘牌/.test(a.title||''));
+  el.innerHTML=list.length?('<div class="tbl-wrap" style="border:none"><table style="min-width:640px"><tbody>'+list.map(a=>'<tr><td class="muted" style="width:100px">'+a.date+'</td><td class="l" style="width:110px"><b>'+a.bond+'</b></td><td class="l" style="white-space:normal;text-align:left"><a href="'+a.url+'" target="_blank">'+a.title+'</a></td></tr>').join('')+'</tbody></table></div>'):'<p class="muted" style="font-size:13px">✓ 近 14 天 13 只券无 赎回/摘牌 相关公告。计数达标后公司通常发布「可能强制赎回」提示公告，出现后自动显示在这里。</p>';
+}
+
+/* v11 到期赎回价全表（聚源「含权债行权提示」行权价格 2026-12-01 逐只核对；均为含最后一期利息口径，精确以募集说明书为准。
+   此前 v10 已核对的 国泰108 / 帝欧115 与本次一致） */
+const REDPMAP={"113058":{p:112,n:"含末利"},"113691":{p:110,n:"含末利"},"118070":{p:108,n:"含末利"},"118076":{p:110,n:"含末利"},"118077":{p:110,n:"含末利"},"123107":{p:108,n:"含末利"},"127040":{p:108,n:"含末利"},"127045":{p:107,n:"含末利"},"127047":{p:115,n:"含末利"},"127049":{p:107,n:"含末利"},"127050":{p:110,n:"含末利"},"127056":{p:106,n:"含末利"},"127061":{p:118,n:"含末利"}};
+/* v11 下一付息日（聚源债券基本资料 2026-12-01 快照；最后一年付息与到期赎回合并支付的，日期=到期日） */
+const NPMAP={"113058":"2027-03-30","113691":"2027-10-28","118070":"2027-06-18","118076":"2027-08-06","118077":"2027-09-29","123107":"2027-03-29","127040":"2027-07-07","127045":"2027-08-16","127047":"2027-10-25","127049":"2027-11-02","127050":"2027-11-11","127056":"2027-02-25","127061":"2027-04-20"};
 function renderMature(){
-    const REDP={"127040":"到期赎回价 108 元/张","127047":"到期赎回价 115 元/张(含末利)"};
   const fmap={};CB.map(rec).forEach(r=>fmap[r.code]=r);
   const recs=FOCUS.filter(c=>fmap[c]).map(c=>fmap[c]).sort((a,b)=>a.years-b.years);
-  $('#matureTbl').innerHTML='<thead><tr><th class="l">转债</th><th>代码</th><th>评级</th><th>价格</th><th>转股溢价</th><th>纯债溢价</th><th>到期日</th><th>剩余(天)·至到期</th><th>剩余规模</th><th class="l">提示</th></tr></thead><tbody>'+
+  $('#matureTbl').innerHTML='<thead><tr><th class="l">转债</th><th>代码</th><th>评级</th><th>价格</th><th>转股溢价</th><th>纯债溢价</th><th>到期日</th><th>剩余(天)</th><th>剩余规模(亿)</th><th>下一付息</th><th class="l">提示</th></tr></thead><tbody>'+
   recs.map(r=>{
     const d=Math.round(r.years*365),near=d<365;
+    const bg=d<90?'background:#fdecec':(d<180?'background:#fff4e0':(near?'background:#fdf6f6':''));
     let tip;
-    if(near&&d<200)tip='⚠ 高度临期，关注最后交易日/兑付公告';
+    if(near&&d<90)tip='🚨 最后冲刺（≤90 天）：紧盯下方「临期相关公告」的兑付/最后交易日/赎回公告';
+    else if(near&&d<200)tip='⚠ 高度临期，关注最后交易日/兑付公告';
     else if(near)tip=r.prem<15?'溢价低、转股价值高，到期前促转股意愿强':'关注到期前转股与兑付安排';
     else if(r.prem>=100)tip='转股期未开放或溢价极高，临期风险尚远';
     else tip='期限充裕';
-    if(REDP[r.code])tip+='；'+REDP[r.code];
-    return `<tr ${near?'class="dlow-lo"':''}><td class="l nm">${r.name}</td><td class="muted">${r.code}</td><td><span class="rate ${rateCls(r.rating)}">${r.rating}</span></td><td><b class="${r.price<100?'down':(near&&r.price>115?'up':'')}">${fmt(r.price)}</b></td><td>${fmt(r.prem,1)}%</td><td class="${r.bp<0?'down':''}">${fmt(r.bp,1)}%</td><td>${MDATE[r.code]||'-'}</td><td><b>${d}</b></td><td>${fmt(r.size,1)}亿</td><td class="l muted" style="white-space:normal;max-width:300px">${tip}</td></tr>`;
+    const rp=REDPMAP[r.code];
+    if(rp)tip+='；到期赎回价 '+rp.p+(rp.n?('（'+rp.n+'）'):'')+(r.price>0?('｜现价较赎回价 '+((rp.p/r.price-1)*100>=0?'+':'')+((rp.p/r.price-1)*100).toFixed(1)+'%（不计票息）'):'');
+    const rs=REMAINC[r.code];
+    const size=rs!=null?('<b>'+fmt(rs,2)+'</b><span class="muted" style="font-size:10px"> 云</span>'):fmt(r.size,1);
+    const np=NPMAP[r.code];
+    const npd=np?Math.round((new Date(np+'T15:00:00+08:00')-new Date())/86400000):null;
+    const npc=np?(np+(npd>=0?('<div style="font-size:10px" class="muted">剩'+npd+'天</div>'):'<div style="font-size:10px" class="muted">已过</div>')):'—';
+    return '<tr style="'+bg+'"><td class="l nm">'+r.name+'<small>'+r.sn+'</small></td><td class="muted">'+r.code+'</td><td><span class="rate '+rateCls(r.rating)+'">'+r.rating+'</span></td><td><b class="'+(r.price<100?'down':(near&&r.price>115?'up':''))+'">'+fmt(r.price)+'</b></td><td>'+fmt(r.prem,1)+'%</td><td class="'+(r.bp<0?'down':'')+'">'+fmt(r.bp,1)+'%</td><td>'+MDATE[r.code]+'</td><td><b class="'+(d<90?'up':'')+'">'+d+'</b></td><td>'+size+'</td><td class="muted">'+npc+'</td><td class="l muted" style="white-space:normal;max-width:320px">'+tip+'</td></tr>';
   }).join('')+'</tbody>';
+  renderMatureAnn();
 }
+function renderMatureAnn(){
+  const el=document.getElementById('matureAnn'); if(!el) return;
+  if(!ANN.length){ el.innerHTML='<p class="muted" style="font-size:13px">等待云端公告数据（每交易日 08:30 自动更新）；也可回首页点「立即查询」浏览器直连核对。</p>'; return; }
+  const kw=/赎回|兑付|到期|摘牌|最后交易日|付息/;
+  const list=(ANN||[]).filter(a=>kw.test(a.title||''));
+  el.innerHTML=list.length?('<div class="tbl-wrap" style="border:none"><table style="min-width:640px"><tbody>'+list.map(a=>'<tr><td class="muted" style="width:100px">'+a.date+'</td><td class="l" style="width:110px"><b>'+a.bond+'</b></td><td class="l" style="white-space:normal;text-align:left"><a href="'+a.url+'" target="_blank">'+a.title+'</a></td></tr>').join('')+'</tbody></table></div>'):'<p class="muted" style="font-size:13px">✓ 近 14 天 13 只券无 赎回/兑付/到期/摘牌/付息 相关公告。兑付与最后交易日公告通常在到期前 2~4 周发布，出现后自动显示在这里。</p>';
+}
+
 /* v9 云端扩展：下修计数进度 / 云转股起始日 / 云端转股价漂移 / 最近一次自动调整 */
-let CLOUD_RC={},CLOUD_CONV={},CLOUD_CP={},LASTREV={};
+let CLOUD_RC={},CLOUD_CONV={},CLOUD_CP={},LASTREV={},REMAINC={};   // v10：REMAINC=云端剩余规模(亿)
 function revRows(){
   const cmap={};CB.map(rec).forEach(r=>cmap[r.code]=r);
   return REVISE2.filter(r=>FOCUS.includes(r[0])&&cmap[r[0]]).map(r=>{
@@ -902,6 +984,7 @@ function applyCloud(x){
     if(o.stockChg!=null&&isFinite(+o.stockChg)) r[7]=+o.stockChg;
     if(o.convStart) CLOUD_CONV[String(o.code)]=String(o.convStart);   // v9：云转股起始日
     if(+o.cpCloud>0) CLOUD_CP[String(o.code)]=+o.cpCloud;             // v9：数据中心转股价漂移监测
+    if(o.remainSize!=null&&isFinite(+o.remainSize)&&+o.remainSize>0&&+o.remainSize<2000) REMAINC[String(o.code)]=+o.remainSize;   // v10：剩余规模(亿)
     if(o.bondPrem!=null&&isFinite(+o.bondPrem)&&+o.bondPrem>-90&&+o.bondPrem<900) r[10]=+o.bondPrem; // 纯债溢价：东财估值口径，抓到才覆盖
     if(REVISE2.some(v=>v[0]===r[0])){   // 防呆：转股价未在条款快照核对过的券不采用云端溢价/转股价值，保留快照值；且仅认 fetch v3.5 的 selfcalc 自算标记，杜绝数据中心脏值
       if(o.selfcalc===1&&+o.convValue>0) r[8]=+o.convValue;   // v3.5：仅采用云端自算值(selfcalc)，杜绝脏字段

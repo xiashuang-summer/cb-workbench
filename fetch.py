@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-可转债工作台 · 每日抓取脚本 v6（GitHub Actions 每个交易日约 08:30 北京时间运行）
+可转债工作台 · 每日抓取脚本 v8（GitHub Actions 每个交易日约 08:30 北京时间运行）
 1) 东方财富 ulist 接口 → 13 只转债 + 13 只正股 的最新价/涨跌幅（失败自动切腾讯行情）
 2) 东方财富公告接口 → 13 只正股近 14 天的 赎回/下修/回售/评级/兑付 等公告
 3) 转股价值/溢价率一律自算：转股价(条款快照 CP_SNAPSHOT) × 正股价 → 转股价值 → 溢价率；算不出就不写（页面保留快照值）
@@ -19,6 +19,10 @@ v6 新增（v9 包）：
   10) 条款比例表 TRIG_RATIO（聚源 2026-12-01 核对）：温氏90%、中特/希望2/牧原/帝欧80%、其余85%；计数均 15/30
   11) convStart 转股起始日（数据中心多字段候选）、cpCloud 数据中心转股价（页面漂移警示）、
       last_revise PENDING 生效当日自动记录
+v8 新增（v11 包）：kline 同一次抓取附带强赎计数 over（≥转股价×130% 天数），供强赎监控页使用
+v7 新增（v10 包）：
+  12) 剩余规模 remainSize：数据中心 REMAIN_SIZE 多候选字段抓取，自动归一为亿元写入 data.json，
+      页面临期页「剩余规模」列显示并标注「云」（转股会导致存量减少，每日跟踪有意义）
 输出 data.json，页面打开时自动加载。
 """
 import io, re, json, time, datetime, requests
@@ -108,8 +112,9 @@ def tx_quotes():
     if not out: raise RuntimeError("tx empty")
     return out
 
-def em_kline_below(secid, trig):
-    """v6：近 REVISE_WIN 个交易日正股未复权收盘价低于修正触发价的天数（失败返回 None）"""
+def em_kline_below(secid, trig, trig130=None):
+    """v6：近 REVISE_WIN 个交易日正股未复权收盘价低于修正触发价的天数（失败返回 None）
+    v8：trig130 传入时同时统计 收盘价≥转股价×130% 的天数 → over 字段（强赎计数）"""
     try:
         url = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
         params = {"secid": secid, "klt": "101", "fqt": "0", "lmt": str(REVISE_WIN + 5),
@@ -122,8 +127,11 @@ def em_kline_below(secid, trig):
             except (ValueError, IndexError): pass
         if not closes: return None
         closes = closes[-REVISE_WIN:]
-        return {"d": sum(1 for c in closes if c < trig), "n": len(closes),
-                "req": REVISE_REQ, "win": REVISE_WIN}
+        out = {"d": sum(1 for c in closes if c < trig), "n": len(closes),
+               "req": REVISE_REQ, "win": REVISE_WIN}
+        if trig130:
+            out["over"] = sum(1 for c in closes if c >= trig130)   # v8：强赎计数（≥130%触发价天数）
+        return out
     except Exception as e:
         print("kline fail %s: %s" % (secid, e))
         return None
@@ -156,10 +164,20 @@ def em_premium():
             v = row.get(k)
             if v:
                 cs = str(v)[:10]; break
+        rs = None   # v10：剩余规模，单位自适应（元/万元/亿），异常值丢弃
+        for k in ("REMAIN_SIZE", "RESIDUAL_SIZE", "REST_SIZE", "REMAIN_SCALE"):
+            v = row.get(k)
+            if v is None: continue
+            try: rs = float(v)
+            except (TypeError, ValueError): continue
+            if rs > 1e8: rs = rs / 1e8
+            elif rs > 1e4: rs = rs / 1e4
+            rs = round(rs, 4) if 0 < rs < 2000 else None
+            break
         if pr is not None and not (-90 <= pr <= 500): pr = None   # 明显异常值丢弃
         if bp is not None and not (-90 <= bp <= 900): bp = None
-        if code and (cp is not None or cv is not None or pr is not None or bp is not None or cs is not None):
-            out[code] = {"convPrice": cp, "convValue": cv, "premium": pr, "bp": bp, "convStart": cs}
+        if code and (cp is not None or cv is not None or pr is not None or bp is not None or cs is not None or rs is not None):
+            out[code] = {"convPrice": cp, "convValue": cv, "premium": pr, "bp": bp, "convStart": cs, "remainSize": rs}
     return out
 
 def em_ann():
@@ -255,7 +273,7 @@ def main():
         try: ann = em_ann_search()
         except Exception as e: print("ann search fail: %s" % e)
 
-    cb, stk, trigs, last_rev = [], {}, {}, {}
+    cb, stk, trigs, trigs130, last_rev = [], {}, {}, {}, {}   # v8：trigs130=强赎触发价表
     for bcode, bname, scode, sname in BONDS:
         row = {"code": bcode}
         q = quotes.get(bcode)
@@ -282,6 +300,7 @@ def main():
             except (ValueError, TypeError, KeyError):
                 pass
         if cp: trigs[bcode] = round(float(cp) * TRIG_RATIO.get(bcode, 0.85), 2)   # v6：修正触发价
+        if cp: trigs130[bcode] = round(float(cp) * 1.3, 2)                        # v8：强赎触发价（13只条款均130%，聚源12-01核对）
         sp, price = row.get("stockPrice"), row.get("price")
         if cp and sp and price:
             cv = 100.0 / cp * sp                      # 自算转股价值 → 溢价率
@@ -292,12 +311,13 @@ def main():
         if p.get("bp") is not None: row["bondPrem"] = p["bp"]     # 纯债溢价率（东财估值口径，抓到才写）
         if p.get("convStart"): row["convStart"] = p["convStart"]  # v9：转股起始日（云）
         if p.get("convPrice"): row["cpCloud"] = p["convPrice"]    # v9：数据中心转股价→页面漂移警示
+        if p.get("remainSize"): row["remainSize"] = p["remainSize"]   # v10：剩余规模(亿)→临期页
         cb.append(row)
 
-    revise_count = {}   # v9：下修计数进度（逐只抓正股近30日日线，单只失败不影响整体）
+    revise_count = {}   # v9：下修计数进度（单只失败不影响整体；v8 起附带 over=强赎计数天数）
     for bcode, bname, scode, sname in BONDS:
         if bcode in trigs:
-            rc = em_kline_below(s_secid(scode), trigs[bcode])
+            rc = em_kline_below(s_secid(scode), trigs[bcode], trigs130.get(bcode))
             if rc: revise_count[bcode] = rc
         time.sleep(0.15)
 
@@ -306,7 +326,7 @@ def main():
             "revise_count": revise_count, "last_revise": last_rev}
     json.dump(data, io.open("data.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
-    print("OK v6 src=%s quotes=%d/26 prem=%d stk=%d ann=%d rc=%d lr=%d" % (src, len(quotes), len(prem), len(stk), len(ann), len(revise_count), len(last_rev)))
+    print("OK v8 src=%s quotes=%d/26 prem=%d stk=%d ann=%d rc=%d lr=%d" % (src, len(quotes), len(prem), len(stk), len(ann), len(revise_count), len(last_rev)))
 
 if __name__ == "__main__":
     main()
