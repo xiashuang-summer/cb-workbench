@@ -668,7 +668,13 @@ function annType(t){t=t||'';
 }
 function renderAnn(){
   const el=document.getElementById('annFeed'); if(!el) return;
-  if(!ANN.length){ el.innerHTML='<p class="muted" style="font-size:13px">'+(CLOUD_TIME?('云端公告：近 14 天 13 只转债及正股无 赎回 / 下修 / 回售 / 评级 / 兑付 相关公告（云端生成于 '+CLOUD_TIME+'）。也可点右上「立即查询」浏览器直连复核。'):(ANN_LASTQ?('查询于 '+ANN_LASTQ+'：近 14 天 13 只转债及正股无相关公告。'):'近 14 天公告：云端每个交易日 08:30 自动更新；本地打开时可点右上「立即查询」。')))+'</p>'; return; }
+  if(!ANN.length){
+    let msg;
+    if(CLOUD_TIME){ msg='云端公告：近 14 天 13 只转债及正股无 赎回 / 下修 / 回售 / 评级 / 兑付 相关公告（云端生成于 '+CLOUD_TIME+'）。也可点右上「立即查询」浏览器直连复核。'; }
+    else if(ANN_LASTQ){ msg='查询于 '+ANN_LASTQ+'：近 14 天 13 只转债及正股无相关公告。'; }
+    else { msg='近 14 天公告：云端每个交易日 08:30 自动更新；本地打开时可点右上「立即查询」。'; }
+    el.innerHTML='<p class="muted" style="font-size:13px">'+msg+'</p>'; return;
+  }
   const now=new Date();
   el.innerHTML='<div class="tbl-wrap" style="border:none"><table style="min-width:700px"><thead><tr><th style="width:110px;cursor:default">日期</th><th style="width:90px;cursor:default" class="l">转债</th><th style="width:56px;cursor:default">类型</th><th class="l" style="cursor:default;text-align:left">公告标题（点击打开东方财富原文）</th></tr></thead><tbody>'
    +ANN.map(a=>{
@@ -874,8 +880,8 @@ function applyCloud(x){
 async function loadCloud(){
   try{
     const r = await fetch('data.json?ts='+Date.now(), {cache:'no-store'});
-    if(r.ok) applyCloud(await r.json());
-  }catch(e){}
+    if(r.ok) applyCloud(await r.json()); else console.warn('data.json 返回 HTTP', r.status);
+  }catch(e){console.warn('云端 data.json 未加载（本地文件打开且无法联网时属正常）:', e && e.message);}
 }
 refreshAll();
 renderAnn();
