@@ -1,152 +1,152 @@
 {
- "generated": "2026-12-01 13:55",
+ "generated": "2026-12-01 14:33",
  "quote_src": "东方财富",
  "cb": [
   {
    "code": "118077",
-   "price": 171.737,
-   "chg": -6.68,
-   "stockChg": -2.71,
-   "stockPrice": 27.95,
-   "convValue": 62.64,
-   "premium": 174.16,
+   "price": 166.463,
+   "chg": -9.54,
+   "stockChg": -3.03,
+   "stockPrice": 27.86,
+   "convValue": 62.44,
+   "premium": 166.6,
    "selfcalc": 1
   },
   {
    "code": "127056",
-   "price": 112.564,
-   "chg": -0.33,
-   "stockChg": -1.17,
-   "stockPrice": 12.65,
-   "convValue": 92.4,
-   "premium": 21.82,
+   "price": 112.532,
+   "chg": -0.36,
+   "stockChg": -0.86,
+   "stockPrice": 12.69,
+   "convValue": 92.7,
+   "premium": 21.4,
    "selfcalc": 1
   },
   {
    "code": "127040",
-   "price": 113.509,
-   "chg": -0.2,
-   "stockChg": 1.63,
-   "stockPrice": 7.48,
-   "convValue": 104.62,
-   "premium": 8.5,
+   "price": 113.214,
+   "chg": -0.45,
+   "stockChg": 1.49,
+   "stockPrice": 7.47,
+   "convValue": 104.48,
+   "premium": 8.36,
    "selfcalc": 1
   },
   {
    "code": "127049",
-   "price": 103.199,
-   "chg": 0.02,
+   "price": 103.102,
+   "chg": -0.08,
    "stockChg": -1.04,
    "stockPrice": 6.68,
    "convValue": 65.94,
-   "premium": 56.5,
+   "premium": 56.35,
    "selfcalc": 1
   },
   {
    "code": "127047",
-   "price": 121.56,
-   "chg": -0.63,
-   "stockChg": -3.18,
-   "stockPrice": 5.18,
-   "convValue": 101.57,
-   "premium": 19.68,
+   "price": 121.345,
+   "chg": -0.81,
+   "stockChg": -2.8,
+   "stockPrice": 5.2,
+   "convValue": 101.96,
+   "premium": 19.01,
    "selfcalc": 1
   },
   {
    "code": "127050",
-   "price": 121.811,
-   "chg": 0.51,
-   "stockChg": 1.47,
-   "stockPrice": 13.11,
-   "convValue": 98.42,
+   "price": 121.903,
+   "chg": 0.59,
+   "stockChg": 1.55,
+   "stockPrice": 13.12,
+   "convValue": 98.5,
    "premium": 23.76,
    "selfcalc": 1
   },
   {
    "code": "127045",
-   "price": 111.208,
-   "chg": 0.26,
-   "stockChg": 1.37,
-   "stockPrice": 42.8,
-   "convValue": 98.8,
-   "premium": 12.56,
+   "price": 110.826,
+   "chg": -0.08,
+   "stockChg": 0.88,
+   "stockPrice": 42.59,
+   "convValue": 98.31,
+   "premium": 12.73,
    "selfcalc": 1
   },
   {
    "code": "113691",
-   "price": 119.368,
-   "chg": 0.03,
-   "stockChg": -1.05,
-   "stockPrice": 1.89,
-   "convValue": 94.5,
-   "premium": 26.32,
+   "price": 118.619,
+   "chg": -0.59,
+   "stockChg": -0.52,
+   "stockPrice": 1.9,
+   "convValue": 95.0,
+   "premium": 24.86,
    "selfcalc": 1
   },
   {
    "code": "123107",
-   "price": 109.377,
-   "chg": 0.25,
-   "stockChg": 0.79,
-   "stockPrice": 16.59,
-   "convValue": 103.11,
-   "premium": 6.08,
+   "price": 109.075,
+   "chg": -0.02,
+   "stockChg": 0.3,
+   "stockPrice": 16.51,
+   "convValue": 102.61,
+   "premium": 6.3,
    "selfcalc": 1
   },
   {
    "code": "118076",
-   "price": 159.388,
-   "chg": -2.77,
-   "stockChg": -3.77,
-   "stockPrice": 65.0,
-   "convValue": 75.23,
-   "premium": 111.86,
+   "price": 155.509,
+   "chg": -5.13,
+   "stockChg": -3.69,
+   "stockPrice": 65.06,
+   "convValue": 75.3,
+   "premium": 106.52,
    "selfcalc": 1
   },
   {
    "code": "113058",
-   "price": 115.752,
-   "chg": -0.47,
-   "stockChg": -2.26,
-   "stockPrice": 4.33,
-   "convValue": 96.65,
-   "premium": 19.76,
+   "price": 115.483,
+   "chg": -0.7,
+   "stockChg": -2.03,
+   "stockPrice": 4.34,
+   "convValue": 96.87,
+   "premium": 19.21,
    "selfcalc": 1
   },
   {
    "code": "127061",
-   "price": 84.524,
-   "chg": -0.32,
-   "stockChg": 0.0,
-   "stockPrice": 2.88,
-   "convValue": 83.0,
-   "premium": 1.84,
+   "price": 84.501,
+   "chg": -0.35,
+   "stockChg": 0.35,
+   "stockPrice": 2.89,
+   "convValue": 83.29,
+   "premium": 1.46,
    "selfcalc": 1
   },
   {
    "code": "118070",
-   "price": 131.9,
-   "chg": -0.84,
-   "stockChg": -1.63,
-   "stockPrice": 28.98,
-   "convValue": 66.3,
-   "premium": 98.94,
+   "price": 131.634,
+   "chg": -1.04,
+   "stockChg": -2.07,
+   "stockPrice": 28.85,
+   "convValue": 66.0,
+   "premium": 99.44,
    "selfcalc": 1
   }
  ],
  "stk": {
   "688150": {
-   "p": 27.95,
-   "chg": -2.71,
+   "p": 27.86,
+   "chg": -3.03,
    "bond": "莱特转债"
   },
   "000708": {
-   "p": 12.65,
-   "chg": -1.17,
+   "p": 12.69,
+   "chg": -0.86,
    "bond": "中特转债"
   },
   "002091": {
-   "p": 7.48,
-   "chg": 1.63,
+   "p": 7.47,
+   "chg": 1.49,
    "bond": "国泰转债"
   },
   "000876": {
@@ -155,48 +155,48 @@
    "bond": "希望转2"
   },
   "002798": {
-   "p": 5.18,
-   "chg": -3.18,
+   "p": 5.2,
+   "chg": -2.8,
    "bond": "帝欧转债"
   },
   "002984": {
-   "p": 13.11,
-   "chg": 1.47,
+   "p": 13.12,
+   "chg": 1.55,
    "bond": "麒麟转债"
   },
   "002714": {
-   "p": 42.8,
-   "chg": 1.37,
+   "p": 42.59,
+   "chg": 0.88,
    "bond": "牧原转债"
   },
   "603077": {
-   "p": 1.89,
-   "chg": -1.05,
+   "p": 1.9,
+   "chg": -0.52,
    "bond": "和邦转债"
   },
   "300498": {
-   "p": 16.59,
-   "chg": 0.79,
+   "p": 16.51,
+   "chg": 0.3,
    "bond": "温氏转债"
   },
   "688605": {
-   "p": 65.0,
-   "chg": -3.77,
+   "p": 65.06,
+   "chg": -3.69,
    "bond": "先锋转债"
   },
   "601686": {
-   "p": 4.33,
-   "chg": -2.26,
+   "p": 4.34,
+   "chg": -2.03,
    "bond": "友发转债"
   },
   "000723": {
-   "p": 2.88,
-   "chg": 0.0,
+   "p": 2.89,
+   "chg": 0.35,
    "bond": "美锦转债"
   },
   "688484": {
-   "p": 28.98,
-   "chg": -1.63,
+   "p": 28.85,
+   "chg": -2.07,
    "bond": "南芯转债"
   }
  },
@@ -220,6 +220,15 @@
    "url": "https://data.eastmoney.com/notices/detail/118070/AN202611201831904188.html"
   },
   {
+   "code": "127050",
+   "bond": "麒麟转债",
+   "stock": "森麒麟",
+   "title": "森麒麟:关于向下修正可转换公司债券转股价格的公告",
+   "date": "2026-11-20",
+   "type": "下修",
+   "url": "https://data.eastmoney.com/notices/detail/127050/AN202611191831867046.html"
+  },
+  {
    "code": "118076",
    "bond": "先锋转债",
    "stock": "先锋精科",
@@ -229,5 +238,6 @@
    "url": "https://data.eastmoney.com/notices/detail/118076/AN202611191831865668.html"
   }
  ],
- "event_base": "2026-11-27"
+ "event_base": "2026-11-27",
+ "pending": {}
 }
