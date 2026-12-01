@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-可转债工作台 · 每日抓取脚本 v5（GitHub Actions 每个交易日约 08:30 北京时间运行）
+可转债工作台 · 每日抓取脚本 v6（GitHub Actions 每个交易日约 08:30 北京时间运行）
 1) 东方财富 ulist 接口 → 13 只转债 + 13 只正股 的最新价/涨跌幅（失败自动切腾讯行情）
 2) 东方财富公告接口 → 13 只正股近 14 天的 赎回/下修/回售/评级/兑付 等公告
 3) 转股价值/溢价率一律自算：转股价(条款快照 CP_SNAPSHOT) × 正股价 → 转股价值 → 溢价率；算不出就不写（页面保留快照值）
@@ -13,6 +13,12 @@ v5 新增（v8 包）：
   8) PENDING 待生效登记：下修/除权公告一出即登记（新转股价+生效日），云端每天检查，
      到期生效日自动把 CP_SNAPSHOT 切到新价（计算口径与市场一致）；pending 原样写入
      data.json，页面下修表自动显示「⏳待生效」备注、生效日起自动切换转股价/触发价并重算溢价
+v6 新增（v9 包）：
+  9)  下修计数进度 revise_count：抓正股近 30 个交易日未复权日线，统计收盘价低于修正触发价
+      （转股价×条款比例）的天数 → data.json，页面显示 N/15
+  10) 条款比例表 TRIG_RATIO（聚源 2026-12-01 核对）：温氏90%、中特/希望2/牧原/帝欧80%、其余85%；计数均 15/30
+  11) convStart 转股起始日（数据中心多字段候选）、cpCloud 数据中心转股价（页面漂移警示）、
+      last_revise PENDING 生效当日自动记录
 输出 data.json，页面打开时自动加载。
 """
 import io, re, json, time, datetime, requests
@@ -50,6 +56,10 @@ CP_SNAPSHOT = {
 # 示例（南芯若公告下修至 37.20、12-10 生效、修正触发价按 85% 条款 31.62）：
 #   PENDING = {"118070": {"cp": 37.20, "trigger": 31.62, "from": "2026-12-10", "note": "12-05 公告下修"}}
 PENDING = {}
+
+# v6 下修条款（聚源 2026-12-01 逐只核对）：修正触发比例（未列出者 85%）；计数机制全部 15/30
+TRIG_RATIO = {"127056": 0.80, "127049": 0.80, "127045": 0.80, "127047": 0.80, "123107": 0.90}
+REVISE_REQ, REVISE_WIN = 15, 30
 
 ANN_KW = re.compile(r"赎回|下修|向下修正|价格修正|转股价|回售|评级|付息|兑付|到期|摘牌|募集资金改变用途")
 ANN_DAYS = 14
@@ -98,6 +108,26 @@ def tx_quotes():
     if not out: raise RuntimeError("tx empty")
     return out
 
+def em_kline_below(secid, trig):
+    """v6：近 REVISE_WIN 个交易日正股未复权收盘价低于修正触发价的天数（失败返回 None）"""
+    try:
+        url = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
+        params = {"secid": secid, "klt": "101", "fqt": "0", "lmt": str(REVISE_WIN + 5),
+                  "end": "20500101", "fields1": "f1,f2,f3,f4,f5", "fields2": "f51,f53"}
+        j = requests.get(url, params=params, headers=UA, timeout=15).json()
+        kl = ((j.get("data") or {}).get("klines")) or []
+        closes = []
+        for it in kl:
+            try: closes.append(float(it.split(",")[1]))
+            except (ValueError, IndexError): pass
+        if not closes: return None
+        closes = closes[-REVISE_WIN:]
+        return {"d": sum(1 for c in closes if c < trig), "n": len(closes),
+                "req": REVISE_REQ, "win": REVISE_WIN}
+    except Exception as e:
+        print("kline fail %s: %s" % (secid, e))
+        return None
+
 def em_premium():
     """数据中心可转债表：转股价 + （备用）转股价值/溢价率，字段名多候选防御"""
     codes = ",".join('"%s"' % b[0] for b in BONDS)
@@ -121,10 +151,15 @@ def em_premium():
         cv = pick("TRANSFER_VALUE", "CONV_VALUE", "TRANSFER_VALUE_NEW")
         pr = pick("CONV_PREMIUM_RATIO", "TRANSFER_PREMIUM_RATIO", "CONVERT_PREMIUM_RATIO", "PREMIUM_RATIO")
         bp = pick("PURE_BOND_PREMIUM_RATIO", "PURE_BOND_PREMIUM", "PURE_DEBT_PREMIUM_RATIO", "BOND_PREMIUM_RATIO")
+        cs = None
+        for k in ("CONV_START_DATE", "CONVERT_START_DATE", "START_CONV_DATE", "CONVERT_DATE", "TRANSFER_START_DATE"):
+            v = row.get(k)
+            if v:
+                cs = str(v)[:10]; break
         if pr is not None and not (-90 <= pr <= 500): pr = None   # 明显异常值丢弃
         if bp is not None and not (-90 <= bp <= 900): bp = None
-        if code and (cp is not None or cv is not None or pr is not None or bp is not None):
-            out[code] = {"convPrice": cp, "convValue": cv, "premium": pr, "bp": bp}
+        if code and (cp is not None or cv is not None or pr is not None or bp is not None or cs is not None):
+            out[code] = {"convPrice": cp, "convValue": cv, "premium": pr, "bp": bp, "convStart": cs}
     return out
 
 def em_ann():
@@ -220,7 +255,7 @@ def main():
         try: ann = em_ann_search()
         except Exception as e: print("ann search fail: %s" % e)
 
-    cb, stk = [], {}
+    cb, stk, trigs, last_rev = [], {}, {}, {}
     for bcode, bname, scode, sname in BONDS:
         row = {"code": bcode}
         q = quotes.get(bcode)
@@ -240,6 +275,13 @@ def main():
                     cp = float(pd_["cp"])
             except (ValueError, TypeError, KeyError):
                 pass
+        if pd_:   # v6：生效当日记录 last_revise（供页面「最近一次调整」列）
+            try:
+                if today >= datetime.date.fromisoformat(pd_["from"]) and pd_.get("cp"):
+                    last_rev[bcode] = "%s 自动切换 %s" % (pd_["from"], pd_["cp"])
+            except (ValueError, TypeError, KeyError):
+                pass
+        if cp: trigs[bcode] = round(float(cp) * TRIG_RATIO.get(bcode, 0.85), 2)   # v6：修正触发价
         sp, price = row.get("stockPrice"), row.get("price")
         if cp and sp and price:
             cv = 100.0 / cp * sp                      # 自算转股价值 → 溢价率
@@ -248,13 +290,23 @@ def main():
             row["selfcalc"] = 1                       # v3.5：自算标记，页面认此标记才采用
         # v3.5：自算失败时不再回退数据中心溢价字段（"溢价100%"脏值来源），留空由页面保留快照值
         if p.get("bp") is not None: row["bondPrem"] = p["bp"]     # 纯债溢价率（东财估值口径，抓到才写）
+        if p.get("convStart"): row["convStart"] = p["convStart"]  # v9：转股起始日（云）
+        if p.get("convPrice"): row["cpCloud"] = p["convPrice"]    # v9：数据中心转股价→页面漂移警示
         cb.append(row)
 
+    revise_count = {}   # v9：下修计数进度（逐只抓正股近30日日线，单只失败不影响整体）
+    for bcode, bname, scode, sname in BONDS:
+        if bcode in trigs:
+            rc = em_kline_below(s_secid(scode), trigs[bcode])
+            if rc: revise_count[bcode] = rc
+        time.sleep(0.15)
+
     data = {"generated": now, "quote_src": src, "cb": cb, "stk": stk, "ann": ann,
-            "event_base": "2026-11-27", "pending": PENDING}
+            "event_base": "2026-11-27", "pending": PENDING,
+            "revise_count": revise_count, "last_revise": last_rev}
     json.dump(data, io.open("data.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
-    print("OK v5 src=%s quotes=%d/26 prem=%d stk=%d ann=%d" % (src, len(quotes), len(prem), len(stk), len(ann)))
+    print("OK v6 src=%s quotes=%d/26 prem=%d stk=%d ann=%d rc=%d lr=%d" % (src, len(quotes), len(prem), len(stk), len(ann), len(revise_count), len(last_rev)))
 
 if __name__ == "__main__":
     main()

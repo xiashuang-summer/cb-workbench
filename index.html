@@ -189,7 +189,8 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 
 <div class="view" id="v-mature"><div class="evnote"></div><div class="card"><h3>临期转债监测（重点监控清单 · 13 只，按剩余天数排序）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债；高亮行为剩余期限 &lt; 1 年的临期券，「剩余(天)」= 今天 → 到期日的动态倒数，每天打开页面自动更新；最后交易日通常早于到期日 2~4 个交易日，实际以赎回公告为准。「纯债溢价」是盘后估值类数字（各家算法不同：先锋 iFinD 约 65% vs 本页 37%），云端若抓到东方财富估值则每日更新（东财口径），抓不到时保留 11-26 聚源估值；精确值以 iFinD 为准。</p><div class="tbl-wrap"><table id="matureTbl" style="min-width:1000px"></table></div></div></div>
 
-<div class="view" id="v-revise"><div class="evnote"></div><div class="card"><h3>下修动态跟踪（重点监控清单 · 13 只）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债；转股价/触发价/正股价为 2026-11-26 数据，标注「估」的触发价按 85% 条款估算，其余为聚源库真实条款数据。2026-11-30 已按云端公告与 iFinD 核对：先锋转股价 86.40 一致、转股起始日修正为 2027-02-15、温氏转股价 16.09 补录（本表第 13 行）。「正股价」列与触发判断已由云端每个交易日自动更新（东方财富最新价），转股价/修正触发价仍为条款快照，以公告为准。</p><div class="tbl-wrap"><table id="reviseTbl" style="min-width:900px"></table></div></div></div>
+<div class="view" id="v-revise"><div class="evnote"></div><div class="card"><h3>下修动态跟踪（重点监控清单 · 13 只）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的 13 只转债；转股价/修正触发价/条款为 2026-11-26 聚源条款快照，2026-12-01 已按聚源逐只核对触发比例（中特/希望转2/牧原/帝欧=80%、温氏=90%、其余=85%，计数机制均 15/30）——温氏修正触发价由 13.68 修正为 14.48，先锋转股起始日按募集说明书修正为 2027-02-12。「正股价」「距触发」「计数进度」「转股起始日」「最近一次调整」由云端每个交易日自动更新；下修/赎回等以交易所公告原文为准。</p><div id="reviseSum" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+<div class="tbl-wrap"><table id="reviseTbl" style="min-width:1360px"></table></div></div></div>
 
 <div class="view" id="v-mine">
   <div class="grid2" style="grid-template-columns:1fr 1fr">
@@ -212,7 +213,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 <footer>
   可转债跟踪工作台 · 仅跟踪 13 只重点转债 · 数据基准日 2026-11-27（盘中）<br>
   数据来源：恒生聚源金融数据库（债券实时行情 / 债券基本资料 / 可转债价值分析 / 转股价格调整 / 债券评级一览），行情 11-27 盘中约 13:41、估值 11-26 收盘；<br>
-  友发/南芯/先锋/莱特的修正触发价按 85% 条款估算，部分正股涨跌幅盘中未取到显示 0。点右上角「⟳ 刷新行情」可自动拉取最新价/涨跌幅（东方财富，失败自动切换腾讯通道；勾选「自动60s」可在页面打开期间每分钟自动刷新），也可用「导入数据」粘贴整表更新。本工具仅供研究参考，不构成投资建议。
+  修正触发价按聚源核对的条款比例计算（温氏90%、中特/希望2/牧原/帝欧80%、其余85%），部分正股涨跌幅盘中未取到显示 0。点右上角「⟳ 刷新行情」可自动拉取最新价/涨跌幅（东方财富，失败自动切换腾讯通道；勾选「自动60s」可在页面打开期间每分钟自动刷新），也可用「导入数据」粘贴整表更新。本工具仅供研究参考，不构成投资建议。
 </footer>
 
 <div class="modal-bg" id="modal">
@@ -252,21 +253,24 @@ let CB = [
 
 
 /* 事件类数据 */
-const REDEEM_NOTES = {"118077":"转股期 2027-04-12 才开始，当前无法触发强赎；溢价 166% 纯情绪炒作","118076":"转股期 2027-02-15 才开始，当前无法触发强赎；溢价 125% 高波动","118070":"转股期 2026-12-25 开始（临近），溢价 104%，开放后关注向双低回归","127050":"11-20 刚下修促转股，警惕后续满足 15/30 公告强赎","127056":"07-23 已下修，关注下修后强赎意愿"};
+const REDEEM_NOTES = {"118077":"转股期 2027-04-12 才开始，当前无法触发强赎；溢价 166% 纯情绪炒作","118076":"转股期 2027-02-12 才开始，当前无法触发强赎；溢价 125% 高波动","118070":"转股期 2026-12-25 开始（临近），溢价 104%，开放后关注向双低回归","127050":"11-20 刚下修促转股，警惕后续满足 15/30 公告强赎","127056":"07-23 已下修，关注下修后强赎意愿"};
+/* v9 条款快照（聚源 2026-12-01 逐只核对）：转股起始日 / 最近一次转股价调整 */
+const CONVMAP={"113058":"2022-10-10","113691":"2025-05-06","118070":"2026-12-25","118076":"2027-02-12","118077":"2027-04-12","123107":"2021-10-08","127040":"2022-01-13","127045":"2022-02-21","127047":"2022-04-29","127049":"2022-05-09","127050":"2022-05-17","127056":"2022-09-05","127061":"2022-10-26"};
+const LASTADJ={"127050":"2026-11-20 下修 15.07→13.32","127061":"2026-07-17 下修 5.26→3.47","127056":"2026-09-16 派现 13.89→13.69（07-23 下修 21.78→13.89）","118070":"2026-08-05 增发摊薄 43.84→43.71","118076":"2026-08-06 首发 86.40 未调整","118077":"2026-11-17 派现 44.82→44.62","127049":"2026-09-01 增发摊薄 10.59→10.13","127040":"2026-11-13 派现 7.35→7.15","127045":"2026-05-27 派现 43.74→43.32","113058":"2026-01-21 派现 4.77→4.48","123107":"2026-06-24 派现 16.29→16.09","113691":"自发行以来未调整","127047":"2024-11 下修至 5.10（近期无新调整）"};
 const REVISE2 = [
  ["127061","3.47","2.95","2.79","已触发","07-17 已下修 5.26→3.47；正股再度低于修正触发价，回售期（2026-04-20 起）内二次下修预期强"],
  ["127049","10.13","8.10","6.63","已触发","正股深度低于修正触发价 8.10 及回售触发价 7.09，回售申报压力下下修博弈价值高，关注董事会/股东会公告"],
- ["118070","43.71","≈37.15(估)","26.15","预计触发下修","11-27 公告「预计触发下修条件」提示；11-21 限制性股票归属不调整，转股价 43.71 维持；转股期 12-25 开放，盯董事会提议下修/股东会公告"],
- ["118076","86.40","≈73.44(估)","≈53.2","低于触发价(次新)","11-20 公告本次不向下修正；转股期未开放（2027-02-15），溢价 125%，后续重新满足条件再看董事会表态"],
- ["118077","44.62","≈37.93(估)","≈23.8","低于触发价(次新)","转股期未开放（2027-04-12）；纯情绪炒作，修正议题尚远"],
+ ["118070","43.71","37.15","26.15","预计触发下修","11-27 公告「预计触发下修条件」提示；11-21 限制性股票归属不调整，转股价 43.71 维持；转股期 12-25 开放，盯董事会提议下修/股东会公告"],
+ ["118076","86.40","73.44","≈53.2","低于触发价(次新)","11-20 公告本次不向下修正；转股期未开放（2027-02-12），溢价 125%，后续重新满足条件再看董事会表态"],
+ ["118077","44.62","37.93","≈23.8","低于触发价(次新)","转股期未开放（2027-04-12）；纯情绪炒作，修正议题尚远"],
  ["127050","13.32","11.32","12.82","已下修","11-20 公告下修 15.07→13.32（到底附近），下修后未再触发；临期促转股，警惕后续强赎计数"],
  ["127056","13.69","10.95","12.91","已下修","07-23 大额下修 21.78→13.89（派现后 13.69），AAA 级下修较罕见，关注下修后强赎意愿"],
  ["127047","5.10","4.08","4.95","已下修(前期)","2024-11 已下修至 5.10；评级下调至 BBB+，迷你券弹性大"],
  ["113691","2.00","1.70","1.83","未触发","正股高于修正触发价约 8%，未触发；回售期 2028-10 开启前留意博弈"],
  ["127040","7.15","6.08","7.25","未触发","11-13 派现后转股价 7.15；临期以促转股为主，下修必要性低"],
  ["127045","43.32","34.66","43.22","未触发","转股价 43.32；偏股性、转股价值高，下修诉求低"],
- ["113058","4.48","≈3.81(估)","4.26","未触发","债底型双低券，正股与转股价偏离温和，下修诉求低"],
- ["123107","16.09","≈13.68(估)","16.47","未触发","2026-11-30 经 iFinD 核对转股价 16.09；AAA 高转股价值临期券（2027-03-29 到期），下修诉求低，重点盯最后交易日/兑付公告；触发价按 85% 条款估算"]
+ ["113058","4.48","3.81","4.26","未触发","债底型双低券，正股与转股价偏离温和，下修诉求低"],
+ ["123107","16.09","14.48","16.47","未触发","2026-11-30 经 iFinD 核对转股价 16.09；AAA 高转股价值临期券（2027-03-29 到期），下修诉求低，重点盯最后交易日/兑付公告；转股起始 2021-10-08；下修触发条款为 90%（聚源 2026-12-01 核对），修正触发价=16.09×90%=14.48（原按 85% 误算 13.68，v9 已修正）"]
 ];
 
 
@@ -297,12 +301,12 @@ const FOCUS_FLAGS={
  "127050":["11-20 已下修至 13.32"],
  "127056":["07-23 已下修 21.78→13.89"],
  "118070":["11-27 预计触发下修","12-25 开放转股"],
- "118076":["11-20 公告不下修","转股期未开放（2027-02-15）"],
+ "118076":["11-20 公告不下修","转股期未开放（2027-02-12）"],
  "118077":["转股期未开放（2027-04-12）"]
 };
 const WATCH_NOTES={
  "118077":"2026-10-27 上市的次新券，今日 +10.1%；溢价 166%，纯情绪炒作，关注情绪退潮回落风险",
- "118076":"2026-08-26 上市，今日 +15.8%；溢价 125%，高波动，转股期 2027-02-15 才开放；11-20 公告本次不下修",
+ "118076":"2026-08-26 上市，今日 +15.8%；溢价 125%，高波动，转股期 2027-02-12 才开放；11-20 公告本次不下修",
  "118070":"转股期 12-25 开放（临近！）；溢价 104%，开放后关注双低回归压力；11-27 已发预计触发下修提示，盯董事会提议公告",
  "127056":"已大额下修，AAA 债底稳；到期 2028-02-25，关注下修后强赎意愿",
  "127040":"到期 2027-07-07（剩 ≈223 天）；溢价 8% 债性弱，关注促转股，到期赎回价 108 元",
@@ -577,14 +581,54 @@ function renderMature(){
     return `<tr ${near?'class="dlow-lo"':''}><td class="l nm">${r.name}</td><td class="muted">${r.code}</td><td><span class="rate ${rateCls(r.rating)}">${r.rating}</span></td><td><b class="${r.price<100?'down':(near&&r.price>115?'up':'')}">${fmt(r.price)}</b></td><td>${fmt(r.prem,1)}%</td><td class="${r.bp<0?'down':''}">${fmt(r.bp,1)}%</td><td>${MDATE[r.code]||'-'}</td><td><b>${d}</b></td><td>${fmt(r.size,1)}亿</td><td class="l muted" style="white-space:normal;max-width:300px">${tip}</td></tr>`;
   }).join('')+'</tbody>';
 }
-function renderRevise(){
+/* v9 云端扩展：下修计数进度 / 云转股起始日 / 云端转股价漂移 / 最近一次自动调整 */
+let CLOUD_RC={},CLOUD_CONV={},CLOUD_CP={},LASTREV={};
+function revRows(){
   const cmap={};CB.map(rec).forEach(r=>cmap[r.code]=r);
+  return REVISE2.filter(r=>FOCUS.includes(r[0])&&cmap[r[0]]).map(r=>{
+    const cp=parseFloat(String(r[1]).replace(/[^\d.]/g,''))||0;
+    const tg=parseFloat(String(r[2]).replace(/[^\d.]/g,''))||0;
+    const sp=parseFloat(String(r[3]).replace(/[^\d.]/g,''))||0;
+    const gap=(cp&&sp>0)?(sp/cp*100-85):null;
+    return {r:r,cp:cp,tg:tg,sp:sp,gap:gap,c:cmap[r[0]]};
+  });
+}
+function sumChips(){
+  const el=document.getElementById('reviseSum'); if(!el) return;
+  const rows=revRows();
+  const below=rows.filter(x=>x.sp>0&&x.tg>0&&x.sp<x.tg).length;
+  const pend=rows.filter(x=>/待生效/.test(x.r[5])).length;
+  const done=rows.filter(x=>/已下修/.test(x.r[4])).length;
+  const ds=rows.map(x=>{const c=CLOUD_RC[x.r[0]];return (c&&c.d!=null)?c.d:0}).filter(v=>v>0);
+  const hot=ds.length?Math.max.apply(null,ds):null;
+  el.innerHTML=[
+    '已下修 '+done+' 只',
+    '低于修正触发价 '+below+' 只',
+    pend?('⏳ 待生效 '+pend+' 只'):'',
+    hot!=null?('计数最高 '+hot+'/15'):'计数进度待云端抓取',
+    '条款：15/30 · 温氏90% · 中特/希望2/牧原/帝欧80% · 其余85%'
+  ].filter(Boolean).map(t=>'<span class="chip" style="cursor:default'+(/(低于修正触发价 [1-9]|待生效 [1-9])/.test(t)?';background:#fdecec;border-color:#f5b5b5;color:#c22':'')+'">'+t+'</span>').join('');
+}
+function renderRevise(){
+  sumChips();
   const tagCls=t=>t.includes('已触发')?'t-red':(t.includes('低于触发')?'t-orange':(t.includes('已下修')?'t-green':'t-blue'));
-  const rows=REVISE2.filter(r=>FOCUS.includes(r[0])&&cmap[r[0]]);
-  $('#reviseTbl').innerHTML='<thead><tr><th class="l">转债</th><th>代码</th><th>现价</th><th>转股溢价</th><th>转股价</th><th>修正触发价</th><th>正股价(云·每日)</th><th>触发判断</th><th class="l">下修动态 / 备注</th></tr></thead><tbody>'+
-  rows.map(r=>{
-    const c=cmap[r[0]];
-    return `<tr><td class="l nm">${c.name}<small>${c.sn}</small></td><td class="muted">${r[0]}</td><td><b class="${c.price<100?'down':''}">${fmt(c.price)}</b></td><td>${fmt(c.prem,1)}%</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td><span class="tag ${tagCls(r[4])}" style="margin:0">${r[4]}</span></td><td class="l muted" style="white-space:normal;max-width:420px">${r[5]}</td></tr>`;
+  const rows=revRows();
+  rows.sort((a,b)=>{const va=a.gap==null?999:a.gap,vb=b.gap==null?999:b.gap;return va-vb});
+  $('#reviseTbl').innerHTML='<thead><tr><th class="l">转债</th><th>代码</th><th>现价</th><th>转股价</th><th>修正触发价<br><span style="font-weight:400;font-size:10px">比例·计数</span></th><th>正股价(云·每日)</th><th>距触发(云)</th><th>计数进度<br><span style="font-weight:400;font-size:10px">30日内低于触发价</span></th><th>触发判断</th><th>转股起始日</th><th>最近一次调整</th><th class="l">下修动态 / 备注</th></tr></thead><tbody>'+
+  rows.map(o=>{const r=o.r,cp=o.cp,tg=o.tg,sp=o.sp,gap=o.gap,c=o.c;
+    const rc=CLOUD_RC[r[0]];
+    const d=(rc&&rc.d!=null)?rc.d:null, req=(rc&&rc.req)||15;
+    let bar='<span class="muted">—</span>';
+    if(d!=null){const fill='█'.repeat(Math.max(0,Math.min(10,Math.round(req?d/req*10:0))));
+      bar='<b class="'+(d>=req?'up':'')+'">'+d+'/'+req+'</b> <span class="'+(d>=req?'up':'muted')+'" style="font-size:10px;letter-spacing:-1px">'+fill+'</span>';}
+    let dist=gap==null?'<span class="muted">—</span>':(gap<=0?'<span class="up">已低于'+(gap<=-15?' 深'+Math.abs(gap).toFixed(0)+'%':'')+'</span>':'<span class="'+(gap<5?'up':'')+'">'+gap.toFixed(1)+'%</span>');
+    const cs=CLOUD_CONV[r[0]]||CONVMAP[r[0]]||'—';
+    const lr=LASTREV[r[0]]||LASTADJ[r[0]]||'—';
+    const cpd=CLOUD_CP[r[0]];
+    const drift=(cpd&&cp>0&&Math.abs(cpd-cp)/cp>0.005)?'<div style="font-size:10px;color:#b45300">⚠ 云端 '+cpd.toFixed(2)+'≠快照，或已调整，请核对</div>':'';
+    const ratio=r[0]==='123107'?'90%':(/^(127056|127049|127045|127047)$/.test(r[0])?'80%':'85%');
+    const trig='<b>'+r[2]+'</b><div style="font-size:10.5px;color:var(--sub)">'+ratio+' · 15/30</div>'+drift;
+    return '<tr><td class="l nm">'+c.name+'<small>'+c.sn+'</small></td><td class="muted">'+r[0]+'</td><td><b class="'+(c.price<100?'down':'')+'">'+fmt(c.price)+'</b></td><td><b>'+r[1]+'</b></td><td>'+trig+'</td><td>'+r[3]+'</td><td>'+dist+'</td><td>'+bar+'</td><td><span class="tag '+tagCls(r[4])+'" style="margin:0">'+r[4]+'</span></td><td class="muted">'+cs+'</td><td class="l" style="white-space:normal;max-width:150px;font-size:12px">'+lr+'</td><td class="l muted" style="white-space:normal;max-width:380px">'+r[5]+'</td></tr>';
   }).join('')+'</tbody>';
 }
 
@@ -856,6 +900,8 @@ function applyCloud(x){
     if(+o.price>0) r[5]=+o.price;
     if(o.chg!=null&&isFinite(+o.chg)) r[6]=+o.chg;
     if(o.stockChg!=null&&isFinite(+o.stockChg)) r[7]=+o.stockChg;
+    if(o.convStart) CLOUD_CONV[String(o.code)]=String(o.convStart);   // v9：云转股起始日
+    if(+o.cpCloud>0) CLOUD_CP[String(o.code)]=+o.cpCloud;             // v9：数据中心转股价漂移监测
     if(o.bondPrem!=null&&isFinite(+o.bondPrem)&&+o.bondPrem>-90&&+o.bondPrem<900) r[10]=+o.bondPrem; // 纯债溢价：东财估值口径，抓到才覆盖
     if(REVISE2.some(v=>v[0]===r[0])){   // 防呆：转股价未在条款快照核对过的券不采用云端溢价/转股价值，保留快照值；且仅认 fetch v3.5 的 selfcalc 自算标记，杜绝数据中心脏值
       if(o.selfcalc===1&&+o.convValue>0) r[8]=+o.convValue;   // v3.5：仅采用云端自算值(selfcalc)，杜绝脏字段
@@ -873,6 +919,7 @@ function applyCloud(x){
     if(p.from && _today>=p.from){
       rv[1]=String(p.cp); if(p.trigger) rv[2]=String(p.trigger);
       rv[5]+='｜📌 自动切换:'+p.from+' 起新转股价 '+p.cp+(p.note?('（'+p.note+'）'):'');
+      try{ const _lr=JSON.parse(localStorage.getItem('cb_lastrev')||'{}'); _lr[code]=p.from+' 自动切换 '+p.cp; localStorage.setItem('cb_lastrev',JSON.stringify(_lr)); }catch(e){}
     } else if(p.from){
       rv[5]+='｜⏳ 待生效:公告拟调至 '+p.cp+'，'+p.from+' 自动切换';
     }
@@ -887,7 +934,7 @@ function applyCloud(x){
     if(_rv && _sp>0){
       _rv[3] = _sp.toFixed(2);
       const _tg = parseFloat(String(_rv[2]).replace(/[^\d.]/g,''));
-      if(isFinite(_tg) && _tg>0 && !/已下修/.test(_rv[4])) _rv[4] = _sp<_tg ? '低于触发价(云)' : '高于触发价(云)';
+      if(isFinite(_tg) && _tg>0 && !/已下修/.test(_rv[4])) _rv[6] = _sp<_tg ? '低于触发价(云)' : '高于触发价(云)';   // v9：写第7列云标记，不覆盖原状态（预计触发/已下修等）
       const _cp = parseFloat(String(_rv[1]).replace(/[^\d.]/g,''));
       if(isFinite(_cp) && _cp>0 && c[5]>0){
         const _cv = 100/_cp*_sp;
@@ -895,6 +942,9 @@ function applyCloud(x){
       }
     }
   });
+  // v9：下修计数进度 + 最近一次自动切换记录（localStorage）
+  CLOUD_RC = x.revise_count || {};
+  try{ LASTREV = JSON.parse(localStorage.getItem('cb_lastrev')||'{}'); }catch(e){ LASTREV={}; }
   if(x.ann){ ANN=x.ann; ANN_LASTQ=x.generated||''; processAnnSignals(x.ann); if(!ANN.length){setTimeout(()=>toast('云端公告接口当日返回 0 条（可能被临时拦截），可点首页「立即查询」浏览器直连复核','err'),1200);} renderAnn(); }
   if(x.event_base) EVENT_BASE = x.event_base;
   CLOUD_TIME = x.generated || '';
