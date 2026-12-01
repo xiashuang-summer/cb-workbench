@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """
 可转债工作台 · 每日抓取脚本 v4（GitHub Actions 每个交易日约 08:30 北京时间运行）
-v4 在 v3.5 基础上新增：
-  A) 公告检索升级为 正股+转债 双代码检索（转债专属公告如"不赎回/付息/下修提示"不再漏抓）
-  B) 公告自动分类 type（下修/赎回/回售/评级/兑付）写入 data.json，页面直接显示类型徽章
-  C) 页面端 processAnnSignals：新下修/赎回/回售公告自动转成重点监控信号，"预计触发"自动更新触发判断
-沿用：
-  1) 东方财富 ulist → 13 只转债 + 13 只正股最新价/涨跌幅（失败自动切腾讯，腾讯通道同步抓正股价）
-  2) 转股价值/溢价率自算：CP_SNAPSHOT 转股价 × 正股价 → 转股价值 → 溢价率（selfcalc 标记），杜绝数据中心脏值
-  3) data.json 写 stockPrice/stk 表 → 页面「正股价」列每日自动更新；event_base 供黄色时效提醒
+1) 东方财富 ulist 接口 → 13 只转债 + 13 只正股 的最新价/涨跌幅（失败自动切腾讯行情）
+2) 东方财富公告接口 → 13 只正股近 14 天的 赎回/下修/回售/评级/兑付 等公告
+3) 转股价值/溢价率一律自算：转股价(条款快照 CP_SNAPSHOT) × 正股价 → 转股价值 → 溢价率；算不出就不写（页面保留快照值）
+5) v3.5：腾讯备用通道同步抓正股价；自算结果带 selfcalc 标记；彻底移除数据中心溢价脏字段回退（"溢价100%"污染源头）
+4) v3 新增：data.json 写入每只正股最新价 stockPrice 与 stk 表 → 页面「正股价」列每日自动更新
+v4 新增：
+  6) 公告检索升级为 正股+转债 双代码检索（转债专属公告不再漏抓），并自动分类 type（下修/赎回/回售/评级/兑付）
+  7) 公告双源：主公告接口整体返回 0 条（海外 IP 常被拦截）时，自动切换东财站内搜索接口兜底
 输出 data.json，页面打开时自动加载。
 """
 import io, re, json, time, datetime, requests
@@ -89,7 +89,7 @@ def tx_quotes():
     return out
 
 def em_premium():
-    """数据中心可转债表：转股价 + 纯债溢价率等，字段名多候选防御（溢价/转股价值仅作备用，优先自算）"""
+    """数据中心可转债表：转股价 + （备用）转股价值/溢价率，字段名多候选防御"""
     codes = ",".join('"%s"' % b[0] for b in BONDS)
     url = "https://datacenter-web.eastmoney.com/api/data/v1/get"
     params = {"reportName": "RPT_BOND_CB_LIST", "columns": "ALL",
@@ -118,7 +118,6 @@ def em_premium():
     return out
 
 def em_ann():
-    """v4：正股+转债 双代码一次检索，公告自动分类 type"""
     out, seen = [], set()
     today = datetime.datetime.now(TZ).date()
     for bcode, bname, scode, sname in BONDS:
@@ -143,11 +142,45 @@ def em_ann():
                 seen.add(key)
                 out.append({"code": bcode, "bond": bname, "stock": sname,
                             "title": title, "date": d, "type": ann_type(title),
-                            "url": "https://data.eastmoney.com/notices/detail/%s/%s.html"
-                                   % (it.get("sec_code") or scode, art)})
+                            "url": "https://data.eastmoney.com/notices/detail/%s/%s.html" % (bcode, art)})
+            if not items: print("ann empty %s/%s" % (scode, bcode))   # v4：空返回日志，定位 IP 拦截
         except Exception as e:
-            print("ann fail %s/%s: %s" % (scode, bcode, e))
+            print("ann fail %s: %s" % (scode, e))
         time.sleep(0.4)
+    out.sort(key=lambda x: x["date"], reverse=True)
+    return out[:40]
+
+def em_ann_search():
+    """v4 兜底：东财站内搜索接口（CDN 分发，Actions 海外 IP 通常可用），按转债名精确匹配"""
+    out, seen = [], set()
+    today = datetime.datetime.now(TZ).date()
+    for bcode, bname, scode, sname in BONDS:
+        try:
+            param = {"uid": "", "keyword": '"%s"' % bname, "type": ["cmsArticleWebOld"],
+                     "client": "web", "clientType": "web", "clientVersion": "curr",
+                     "param": {"cmsArticleWebOld": {"searchScope": "default", "sort": "time",
+                                                    "pageIndex": 1, "pageSize": 20}}}
+            j = requests.get("https://search-api-web.eastmoney.com/search/jsonp",
+                             params={"cb": "", "param": json.dumps(param, ensure_ascii=False),
+                                     "_": int(time.time() * 1000)},
+                             headers=UA, timeout=15).json()
+            for a in (j.get("result") or {}).get("cmsArticleWebOld") or []:
+                title = re.sub(r"<[^>]*>", "", a.get("title") or "").strip()
+                if not title or bname not in title: continue
+                if not ANN_KW.search(title): continue
+                d = (a.get("date") or "")[:10]
+                try: dt = datetime.date.fromisoformat(d)
+                except ValueError: continue
+                if (today - dt).days > ANN_DAYS: continue
+                key = title + d
+                if key in seen: continue
+                seen.add(key)
+                out.append({"code": bcode, "bond": bname, "stock": sname,
+                            "title": title, "date": d, "type": ann_type(title),
+                            "url": a.get("url") or ("https://so.eastmoney.com/web/s?keyword=" + title)})
+        except Exception as e:
+            print("ann-search fail %s: %s" % (bname, e))
+        time.sleep(0.3)
     out.sort(key=lambda x: x["date"], reverse=True)
     return out[:40]
 
@@ -171,6 +204,10 @@ def main():
         ann = em_ann()
     except Exception as e:
         print("ann fail: %s" % e); ann = []
+    if not ann:   # v4：主接口整体空（海外 IP 拦截典型症状）→ 搜索接口兜底
+        print("ann main empty, fallback search api")
+        try: ann = em_ann_search()
+        except Exception as e: print("ann search fail: %s" % e)
 
     cb, stk = [], {}
     for bcode, bname, scode, sname in BONDS:
@@ -191,7 +228,8 @@ def main():
             row["convValue"] = round(cv, 2)
             row["premium"] = round((price / cv - 1) * 100, 2)
             row["selfcalc"] = 1                       # v3.5：自算标记，页面认此标记才采用
-        if p.get("bp") is not None: row["bondPrem"] = p["bp"]   # 纯债溢价率（东财估值口径，抓到才写）
+        # v3.5：自算失败时不再回退数据中心溢价字段（"溢价100%"脏值来源），留空由页面保留快照值
+        if p.get("bp") is not None: row["bondPrem"] = p["bp"]     # 纯债溢价率（东财估值口径，抓到才写）
         cb.append(row)
 
     data = {"generated": now, "quote_src": src, "cb": cb, "stk": stk, "ann": ann,

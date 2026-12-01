@@ -98,6 +98,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 .top-act .live:disabled{opacity:.55;cursor:wait}
 .autolabel{font-size:12px;opacity:.85;display:flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
 .evnote{background:#fff8e6;border:1px solid #f0d48a;color:#8a6d1a;border-radius:8px;padding:9px 14px;font-size:12.5px;margin-bottom:12px;line-height:1.6}
+.evnote.ok{background:#ecf9f1;border:1px solid #b7e3c8;color:#1a7f4e}
 .ann-type{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11.5px;font-weight:600}
 .ann-new{display:inline-block;background:#e23c3c;color:#fff;font-size:10px;padding:0 5px;border-radius:4px;margin-left:3px;vertical-align:1px}
 </style>
@@ -649,12 +650,14 @@ function evDays(){
   return d<=0?'今日为基准日':(d+' 天前');
 }
 function fillEvNotes(){
+  if(CLOUD_TIME){document.querySelectorAll('.evnote').forEach(el=>{el.className='evnote ok';el.textContent='✓ 云端自动维护：行情与公告最后更新 '+CLOUD_TIME+'（每个交易日约 08:30，北京时间）。公告由东方财富公告接口按关键词自动筛查，重大公告请同时以上交所 / 深交所 / 巨潮资讯网原文为准。'});return;}
   const txt='⚠ 公告类数据时效提醒：本页下修 / 强赎 / 评级 / 到期条款等事件数据基准日为 '+EVENT_BASE+'（'+evDays()+'），不随「⟳ 刷新行情」自动更新。2026-11-30 已按云端公告卡片核对：南芯 11-27 预计触发下修提示（转股价 43.71 维持）、先锋 11-20 不下修、麒麟 11-20 下修已反映——条款数值无变化，但南芯下修进程需盯董事会公告。期间若正股发布下修、赎回、评级等公告，请以上交所 / 深交所 / 巨潮资讯网最新公告为准，或让助手按聚源库重新核对后更新本文件。';
   document.querySelectorAll('.evnote').forEach(el=>el.textContent=txt);
 }
 
 /* ================== 公告速查（东方财富公告接口 · 浏览器直连） ================== */
 let ANN=[], ANN_LASTQ='';
+let CLOUD_TIME='';
 const ANN_STOCKS=[["118077","莱特转债","688150"],["127056","中特转债","000708"],["127040","国泰转债","002091"],["127049","希望转2","000876"],["127047","帝欧转债","002798"],["127050","麒麟转债","002984"],["127045","牧原转债","002714"],["113691","和邦转债","603077"],["123107","温氏转债","300498"],["118076","先锋转债","688605"],["113058","友发转债","601686"],["127061","美锦转债","000723"],["118070","南芯转债","688484"]];
 function annType(t){t=t||'';
   if(/下修|向下修正|转股价格修正|修正转股价格/.test(t))return '<span class="ann-type" style="background:#e8f1ff;color:#155bbf">下修</span>';
@@ -665,7 +668,7 @@ function annType(t){t=t||'';
 }
 function renderAnn(){
   const el=document.getElementById('annFeed'); if(!el) return;
-  if(!ANN.length){ el.innerHTML='<p class="muted" style="font-size:13px">'+(ANN_LASTQ?('查询于 '+ANN_LASTQ+'：近 14 天 13 只转债及正股无 赎回 / 下修 / 回售 / 评级 / 兑付 相关公告。'):'近 14 天公告：云端每个交易日 08:30 自动更新；本地打开时可点右上「立即查询」。')+'</p>'; return; }
+  if(!ANN.length){ el.innerHTML='<p class="muted" style="font-size:13px">'+(CLOUD_TIME?('云端公告：近 14 天 13 只转债及正股无 赎回 / 下修 / 回售 / 评级 / 兑付 相关公告（云端生成于 '+CLOUD_TIME+'）。也可点右上「立即查询」浏览器直连复核。'):(ANN_LASTQ?('查询于 '+ANN_LASTQ+'：近 14 天 13 只转债及正股无相关公告。'):'近 14 天公告：云端每个交易日 08:30 自动更新；本地打开时可点右上「立即查询」。')))+'</p>'; return; }
   const now=new Date();
   el.innerHTML='<div class="tbl-wrap" style="border:none"><table style="min-width:700px"><thead><tr><th style="width:110px;cursor:default">日期</th><th style="width:90px;cursor:default" class="l">转债</th><th style="width:56px;cursor:default">类型</th><th class="l" style="cursor:default;text-align:left">公告标题（点击打开东方财富原文）</th></tr></thead><tbody>'
    +ANN.map(a=>{
@@ -673,7 +676,7 @@ function renderAnn(){
       const nw=((now-new Date(a.date))/864e5)<=2;
       return '<tr'+(nw?' style="background:#fffbe6"':'')+'><td class="muted">'+a.date+(nw?' <span class="ann-new">新</span>':'')+'</td><td class="l"><b>'+a.bond+'</b></td><td>'+ty+'</td><td class="l" style="white-space:normal;text-align:left"><a href="'+a.url+'" target="_blank">'+a.title+'</a></td></tr>';
     }).join('')
-   +'</tbody></table></div>'+(ANN_LASTQ?'<p class="muted" style="font-size:12px;margin-top:6px">数据来源：东方财富公告接口 · 正股+转债双代码检索 · 查询于 '+ANN_LASTQ+'</p>':'');
+   +'</tbody></table></div><p class="muted" style="font-size:12px;margin-top:6px">数据来源：东方财富公告接口 · 正股+转债双代码检索 · 查询于 '+ANN_LASTQ+'</p>';
 }
 /* v4：云端公告 → 重点监控自动信号（新下修/赎回/回售公告自动打标，"预计触发"自动更新触发判断） */
 function processAnnSignals(list){
@@ -700,6 +703,30 @@ function processAnnSignals(list){
     if(fresh.length) FOCUS_FLAGS[code]=fresh.concat(cur);
   });
 }
+/* v4 兜底：东财站内搜索接口（CDN，主公告接口挂了/被墙时浏览器仍可用） */
+async function annSearchFetch(){
+  const out=[], now=new Date();
+  for(const it of ANN_STOCKS){
+    try{
+      const kw='"'+it[1]+'"';
+      const u='https://search-api-web.eastmoney.com/search/jsonp?cb=&param='+encodeURIComponent(JSON.stringify({uid:"",keyword:kw,type:["cmsArticleWebOld"],client:"web",clientType:"web",clientVersion:"curr",param:{cmsArticleWebOld:{searchScope:"default",sort:"time",pageIndex:1,pageSize:20}}}))+'&_='+Date.now();
+      const r=await fetch(u); const txt0=await r.text();
+      const m=txt0.match(/cb\((.*)\)\s*$/s)||txt0.match(/^[^(]*\((.*)\)[^)]*$/s); if(!m)continue;
+      let j; try{j=JSON.parse(m[1]);}catch(e){continue;}
+      ((j.result&&j.result.cmsArticleWebOld)||[]).forEach(a=>{
+        const t=(a.title||'').replace(/<[^>]*>/g,'').trim();
+        if(!t||!it[1]||!t.includes(it[1]))return;
+        if(!/赎回|下修|向下修正|价格修正|转股价|回售|评级|付息|兑付|到期|摘牌/.test(t))return;
+        const d=(a.date||'').slice(0,10); if(!d||(now-new Date(d))/864e5>14)return;
+        out.push({code:it[0],bond:it[1],date:d,title:t,url:a.url||('https://so.eastmoney.com/web/s?keyword='+encodeURIComponent(t))});
+      });
+    }catch(e){}
+  }
+  out.sort((a,b)=>a.date<b.date?1:(a.date>b.date?-1:0));
+  const seen=new Set(), uniq=[];
+  out.forEach(a=>{const k=a.title+a.date;if(!seen.has(k)){seen.add(k);uniq.push(a);}});
+  return uniq;
+}
 async function annFetch(){
   const btn=document.getElementById('btnAnn'); btn.disabled=true; btn.textContent='查询中…';
   const out=[], now=new Date();
@@ -716,12 +743,18 @@ async function annFetch(){
       });
     }catch(e){}
   }
+  let src='公告接口';
+  if(!out.length){
+    const fb=await annSearchFetch();
+    if(fb.length){out.push(...fb);src='公告接口无返回，已切换东财搜索兜底';}
+  }
   btn.disabled=false; btn.textContent='立即查询';
   out.sort((a,b)=>a.date<b.date?1:(a.date>b.date?-1:0));
-  ANN=out.slice(0,40); ANN_LASTQ=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  const seen=new Set(); ANN=out.slice(0,40).filter(a=>{const k=a.title+a.date;if(seen.has(k))return false;seen.add(k);return true;});
+  ANN_LASTQ=new Date().toLocaleTimeString('zh-CN',{hour12:false});
   renderAnn();
-  toast(out.length?('✓ 抓到 '+out.length+' 条相关公告（查询于 '+ANN_LASTQ+'），已列在首页公告卡片；若条款数字与公告原文不符，以原文为准')
-               :('✓ 查询完成（'+ANN_LASTQ+'）：近 14 天 13 只正股无新公告，下修/强赎/评级均无动静'), 'ok');
+  toast(ANN.length?('✓ 抓到 '+ANN.length+' 条相关公告（'+src+'，查询于 '+ANN_LASTQ+'）；若条款数字与公告原文不符，以原文为准')
+               :('查询完成（'+ANN_LASTQ+'）：近 14 天 13 只转债及正股无新公告；若确定应有公告（接口可能临时不可用），请稍后再试或看 data.eastmoney.com/notices'), ANN.length?'ok':'err');
 }
 
 /* ================== 实时刷新（东方财富 → 腾讯行情 双通道） ================== */
@@ -798,7 +831,6 @@ function refreshAll(){
 window.addEventListener('resize',()=>{chartDlow();chartRate()});
 
 /* ===== 云端数据加载（data.json：GitHub Actions 每个交易日约 08:30 生成） ===== */
-let CLOUD_TIME='';
 function applyCloud(x){
   if(!x) return;
   (x.cb||[]).forEach(o=>{
@@ -831,7 +863,7 @@ function applyCloud(x){
       }
     }
   });
-  if(x.ann){ ANN=x.ann; ANN_LASTQ=(x.generated||'')+'（云端自动）'; processAnnSignals(x.ann); renderAnn(); }
+  if(x.ann){ ANN=x.ann; ANN_LASTQ=x.generated||''; processAnnSignals(x.ann); if(!ANN.length){setTimeout(()=>toast('云端公告接口当日返回 0 条（可能被临时拦截），可点首页「立即查询」浏览器直连复核','err'),1200);} renderAnn(); }
   if(x.event_base) EVENT_BASE = x.event_base;
   CLOUD_TIME = x.generated || '';
   document.getElementById('today').textContent = ' 云端数据 ' + CLOUD_TIME;
@@ -842,8 +874,8 @@ function applyCloud(x){
 async function loadCloud(){
   try{
     const r = await fetch('data.json?ts='+Date.now(), {cache:'no-store'});
-    if(r.ok) applyCloud(await r.json()); else console.warn('data.json 返回 HTTP', r.status);
-  }catch(e){console.warn('云端 data.json 未加载（本地文件打开且无法联网时属正常）:', e && e.message);}
+    if(r.ok) applyCloud(await r.json());
+  }catch(e){}
 }
 refreshAll();
 renderAnn();
