@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-可转债工作台 · 每日抓取脚本 v3（GitHub Actions 每个交易日约 08:30 北京时间运行）
-1) 东方财富 ulist 接口 → 13 只转债 + 13 只正股 的最新价/涨跌幅（失败自动切腾讯行情）
-2) 东方财富公告接口 → 13 只正股近 14 天的 赎回/下修/回售/评级/兑付 等公告
-3) 转股价值/溢价率一律自算：转股价(条款快照 CP_SNAPSHOT) × 正股价 → 转股价值 → 溢价率；算不出就不写（页面保留快照值）
-5) v3.5：腾讯备用通道同步抓正股价；自算结果带 selfcalc 标记；彻底移除数据中心溢价脏字段回退（"溢价100%"污染源头）
-4) v3 新增：data.json 写入每只正股最新价 stockPrice 与 stk 表 → 页面「正股价」列每日自动更新
+可转债工作台 · 每日抓取脚本 v4（GitHub Actions 每个交易日约 08:30 北京时间运行）
+v4 在 v3.5 基础上新增：
+  A) 公告检索升级为 正股+转债 双代码检索（转债专属公告如"不赎回/付息/下修提示"不再漏抓）
+  B) 公告自动分类 type（下修/赎回/回售/评级/兑付）写入 data.json，页面直接显示类型徽章
+  C) 页面端 processAnnSignals：新下修/赎回/回售公告自动转成重点监控信号，"预计触发"自动更新触发判断
+沿用：
+  1) 东方财富 ulist → 13 只转债 + 13 只正股最新价/涨跌幅（失败自动切腾讯，腾讯通道同步抓正股价）
+  2) 转股价值/溢价率自算：CP_SNAPSHOT 转股价 × 正股价 → 转股价值 → 溢价率（selfcalc 标记），杜绝数据中心脏值
+  3) data.json 写 stockPrice/stk 表 → 页面「正股价」列每日自动更新；event_base 供黄色时效提醒
 输出 data.json，页面打开时自动加载。
 """
 import io, re, json, time, datetime, requests
@@ -40,6 +43,18 @@ CP_SNAPSHOT = {
 
 ANN_KW = re.compile(r"赎回|下修|向下修正|价格修正|转股价|回售|评级|付息|兑付|到期|摘牌|募集资金改变用途")
 ANN_DAYS = 14
+# v4 公告类型分类（顺序即优先级；"不赎回"归赎回类，否定语义由页面端识别）
+ANN_TYPES = [
+    ("下修", re.compile(r"下修|向下修正|转股价格修正|修正转股价格")),
+    ("赎回", re.compile(r"赎回")),
+    ("回售", re.compile(r"回售")),
+    ("评级", re.compile(r"评级|跟踪")),
+]
+def ann_type(title):
+    for name, pat in ANN_TYPES:
+        if pat.search(title):
+            return name
+    return "兑付"
 
 def b_secid(code):  return ("1." if code.startswith(("11", "13")) else "0.") + code
 def s_secid(code):  return ("1." if code[0] == "6" else "0.") + code
@@ -74,7 +89,7 @@ def tx_quotes():
     return out
 
 def em_premium():
-    """数据中心可转债表：转股价 + （备用）转股价值/溢价率，字段名多候选防御"""
+    """数据中心可转债表：转股价 + 纯债溢价率等，字段名多候选防御（溢价/转股价值仅作备用，优先自算）"""
     codes = ",".join('"%s"' % b[0] for b in BONDS)
     url = "https://datacenter-web.eastmoney.com/api/data/v1/get"
     params = {"reportName": "RPT_BOND_CB_LIST", "columns": "ALL",
@@ -103,6 +118,7 @@ def em_premium():
     return out
 
 def em_ann():
+    """v4：正股+转债 双代码一次检索，公告自动分类 type"""
     out, seen = [], set()
     today = datetime.datetime.now(TZ).date()
     for bcode, bname, scode, sname in BONDS:
@@ -110,7 +126,8 @@ def em_ann():
             j = requests.get("https://np-anotice-stock.eastmoney.com/api/security/ann",
                              params={"sr": "-1", "page_size": "50", "page_index": "1",
                                      "ann_type": "A", "client_source": "web",
-                                     "stock_list": scode, "f_node": "0", "s_node": "0"},
+                                     "stock_list": scode + "," + bcode,   # v4 双代码
+                                     "f_node": "0", "s_node": "0"},
                              headers=UA, timeout=15).json()
             items = (j.get("data") or {}).get("list") or []
             for it in items:
@@ -125,10 +142,11 @@ def em_ann():
                 if key in seen: continue
                 seen.add(key)
                 out.append({"code": bcode, "bond": bname, "stock": sname,
-                            "title": title, "date": d,
-                            "url": "https://data.eastmoney.com/notices/detail/%s/%s.html" % (scode, art)})
+                            "title": title, "date": d, "type": ann_type(title),
+                            "url": "https://data.eastmoney.com/notices/detail/%s/%s.html"
+                                   % (it.get("sec_code") or scode, art)})
         except Exception as e:
-            print("ann fail %s: %s" % (scode, e))
+            print("ann fail %s/%s: %s" % (scode, bcode, e))
         time.sleep(0.4)
     out.sort(key=lambda x: x["date"], reverse=True)
     return out[:40]
@@ -173,15 +191,14 @@ def main():
             row["convValue"] = round(cv, 2)
             row["premium"] = round((price / cv - 1) * 100, 2)
             row["selfcalc"] = 1                       # v3.5：自算标记，页面认此标记才采用
-        # v3.5：自算失败时不再回退数据中心溢价字段（"溢价100%"脏值来源），留空由页面保留快照值
-        if p.get("bp") is not None: row["bondPrem"] = p["bp"]     # 纯债溢价率（东财估值口径，抓到才写）
+        if p.get("bp") is not None: row["bondPrem"] = p["bp"]   # 纯债溢价率（东财估值口径，抓到才写）
         cb.append(row)
 
     data = {"generated": now, "quote_src": src, "cb": cb, "stk": stk, "ann": ann,
             "event_base": "2026-11-27"}
     json.dump(data, io.open("data.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
-    print("OK src=%s quotes=%d/26 prem=%d stk=%d ann=%d" % (src, len(quotes), len(prem), len(stk), len(ann)))
+    print("OK v4 src=%s quotes=%d/26 prem=%d stk=%d ann=%d" % (src, len(quotes), len(prem), len(stk), len(ann)))
 
 if __name__ == "__main__":
     main()
