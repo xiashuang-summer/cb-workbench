@@ -709,17 +709,26 @@ function processAnnSignals(list){
     if(fresh.length) FOCUS_FLAGS[code]=fresh.concat(cur);
   });
 }
-/* v4 兜底：东财站内搜索接口（CDN，主公告接口挂了/被墙时浏览器仍可用） */
+/* v4 兜底：东财站内搜索接口（JSONP+script 标签，绕开浏览器 CORS/fetch 拦截） */
+function annJsonp(kw){
+  return new Promise((res,rej)=>{
+    const fn='annJP'+Math.random().toString(36).slice(2);
+    const sc=document.createElement('script');
+    const to=setTimeout(()=>{cleanup();rej(0)},8000);
+    function cleanup(){clearTimeout(to);try{delete window[fn]}catch(e){window[fn]=undefined}sc.remove()}
+    window[fn]=d=>{cleanup();res(d)};
+    sc.onerror=()=>{cleanup();rej(0)};
+    const param=JSON.stringify({uid:"",keyword:kw,type:["cmsArticleWebOld"],client:"web",clientType:"web",clientVersion:"curr",param:{cmsArticleWebOld:{searchScope:"default",sort:"time",pageIndex:1,pageSize:20}}});
+    sc.src='https://search-api-web.eastmoney.com/search/jsonp?cb='+fn+'&param='+encodeURIComponent(param)+'&_='+Date.now();
+    document.body.appendChild(sc);
+  });
+}
 async function annSearchFetch(){
   const out=[], now=new Date();
   for(const it of ANN_STOCKS){
     try{
-      const kw='"'+it[1]+'"';
-      const u='https://search-api-web.eastmoney.com/search/jsonp?cb=&param='+encodeURIComponent(JSON.stringify({uid:"",keyword:kw,type:["cmsArticleWebOld"],client:"web",clientType:"web",clientVersion:"curr",param:{cmsArticleWebOld:{searchScope:"default",sort:"time",pageIndex:1,pageSize:20}}}))+'&_='+Date.now();
-      const r=await fetch(u); const txt0=await r.text();
-      const m=txt0.match(/cb\((.*)\)\s*$/s)||txt0.match(/^[^(]*\((.*)\)[^)]*$/s); if(!m)continue;
-      let j; try{j=JSON.parse(m[1]);}catch(e){continue;}
-      ((j.result&&j.result.cmsArticleWebOld)||[]).forEach(a=>{
+      const j=await annJsonp('"'+it[1]+'"');
+      ((j&&j.result&&j.result.cmsArticleWebOld)||[]).forEach(a=>{
         const t=(a.title||'').replace(/<[^>]*>/g,'').trim();
         if(!t||!it[1]||!t.includes(it[1]))return;
         if(!/赎回|下修|向下修正|价格修正|转股价|回售|评级|付息|兑付|到期|摘牌/.test(t))return;
@@ -752,15 +761,18 @@ async function annFetch(){
   let src='公告接口';
   if(!out.length){
     const fb=await annSearchFetch();
-    if(fb.length){out.push(...fb);src='公告接口无返回，已切换东财搜索兜底';}
+    if(fb.length){out.push(...fb);src='公告接口无返回，已切换东财搜索兜底(JSONP)';}
   }
   btn.disabled=false; btn.textContent='立即查询';
+  if(!out.length){
+    toast('本次两个查询通道（公告接口/搜索兜底）均返回 0 条：东财接口临时不可用或本机网络被拦截。已保留原显示内容，不会被清空','err');
+    return;
+  }
   out.sort((a,b)=>a.date<b.date?1:(a.date>b.date?-1:0));
-  const seen=new Set(); ANN=out.slice(0,40).filter(a=>{const k=a.title+a.date;if(seen.has(k))return false;seen.add(k);return true;});
+  const seen=new Set(); ANN=out.filter(a=>{const k=a.title+a.date;if(seen.has(k))return false;seen.add(k);return true;}).slice(0,40);
   ANN_LASTQ=new Date().toLocaleTimeString('zh-CN',{hour12:false});
   renderAnn();
-  toast(ANN.length?('✓ 抓到 '+ANN.length+' 条相关公告（'+src+'，查询于 '+ANN_LASTQ+'）；若条款数字与公告原文不符，以原文为准')
-               :('查询完成（'+ANN_LASTQ+'）：近 14 天 13 只转债及正股无新公告；若确定应有公告（接口可能临时不可用），请稍后再试或看 data.eastmoney.com/notices'), ANN.length?'ok':'err');
+  toast('✓ 抓到 '+ANN.length+' 条相关公告（'+src+'，查询于 '+ANN_LASTQ+'）；若条款数字与公告原文不符，以原文为准','ok');
 }
 
 /* ================== 实时刷新（东方财富 → 腾讯行情 双通道） ================== */
