@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-01 15:02",
+ "generated": "2026-12-01 15:57",
  "quote_src": "东方财富",
  "cb": [
   {
@@ -253,13 +253,6 @@
  ],
  "event_base": "2026-11-27",
  "pending": {},
- "revise_count": {
-  "118077": {
-   "d": 30,
-   "n": 30,
-   "req": 15,
-   "win": 30
-  }
- },
+ "revise_count": {},
  "last_revise": {}
 }
