@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-可转债工作台 · 每日抓取脚本 v4（GitHub Actions 每个交易日约 08:30 北京时间运行）
+可转债工作台 · 每日抓取脚本 v5（GitHub Actions 每个交易日约 08:30 北京时间运行）
 1) 东方财富 ulist 接口 → 13 只转债 + 13 只正股 的最新价/涨跌幅（失败自动切腾讯行情）
 2) 东方财富公告接口 → 13 只正股近 14 天的 赎回/下修/回售/评级/兑付 等公告
 3) 转股价值/溢价率一律自算：转股价(条款快照 CP_SNAPSHOT) × 正股价 → 转股价值 → 溢价率；算不出就不写（页面保留快照值）
@@ -9,6 +9,10 @@
 v4 新增：
   6) 公告检索升级为 正股+转债 双代码检索（转债专属公告不再漏抓），并自动分类 type（下修/赎回/回售/评级/兑付）
   7) 公告双源：主公告接口整体返回 0 条（海外 IP 常被拦截）时，自动切换东财站内搜索接口兜底
+v5 新增（v8 包）：
+  8) PENDING 待生效登记：下修/除权公告一出即登记（新转股价+生效日），云端每天检查，
+     到期生效日自动把 CP_SNAPSHOT 切到新价（计算口径与市场一致）；pending 原样写入
+     data.json，页面下修表自动显示「⏳待生效」备注、生效日起自动切换转股价/触发价并重算溢价
 输出 data.json，页面打开时自动加载。
 """
 import io, re, json, time, datetime, requests
@@ -40,6 +44,12 @@ CP_SNAPSHOT = {
     "123107": 16.09, "118076": 86.40, "113058": 4.48,  "127061": 3.47,
     "118070": 43.71,
 }
+
+# v8 待生效登记：下修/除权调息公告一出即在此登记，生效日前溢价仍按旧价算（与市场口径一致），
+# 到 from 日起本脚本与页面自动切换新转股价。登记由助手维护（核对公告原文+聚源后写入）。
+# 示例（南芯若公告下修至 37.20、12-10 生效、修正触发价按 85% 条款 31.62）：
+#   PENDING = {"118070": {"cp": 37.20, "trigger": 31.62, "from": "2026-12-10", "note": "12-05 公告下修"}}
+PENDING = {}
 
 ANN_KW = re.compile(r"赎回|下修|向下修正|价格修正|转股价|回售|评级|付息|兑付|到期|摘牌|募集资金改变用途")
 ANN_DAYS = 14
@@ -186,6 +196,7 @@ def em_ann_search():
 
 def main():
     now = datetime.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")
+    today = datetime.datetime.now(TZ).date()
     quotes, src = {}, ""
     try:
         quotes = em_quotes(); src = "东方财富"
@@ -222,6 +233,13 @@ def main():
                 stk[scode] = {"p": sq["p"], "chg": sq["chg"], "bond": bname}
         p = prem.get(bcode) or {}
         cp = CP_SNAPSHOT.get(bcode) or p.get("convPrice")   # v3.5：条款快照转股价优先，防数据中心过期值
+        pd_ = PENDING.get(bcode)                            # v5/v8：待生效新转股价，到生效日自动切换
+        if pd_:
+            try:
+                if today >= datetime.date.fromisoformat(pd_["from"]) and pd_.get("cp"):
+                    cp = float(pd_["cp"])
+            except (ValueError, TypeError, KeyError):
+                pass
         sp, price = row.get("stockPrice"), row.get("price")
         if cp and sp and price:
             cv = 100.0 / cp * sp                      # 自算转股价值 → 溢价率
@@ -233,10 +251,10 @@ def main():
         cb.append(row)
 
     data = {"generated": now, "quote_src": src, "cb": cb, "stk": stk, "ann": ann,
-            "event_base": "2026-11-27"}
+            "event_base": "2026-11-27", "pending": PENDING}
     json.dump(data, io.open("data.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
-    print("OK v4 src=%s quotes=%d/26 prem=%d stk=%d ann=%d" % (src, len(quotes), len(prem), len(stk), len(ann)))
+    print("OK v5 src=%s quotes=%d/26 prem=%d stk=%d ann=%d" % (src, len(quotes), len(prem), len(stk), len(ann)))
 
 if __name__ == "__main__":
     main()

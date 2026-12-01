@@ -863,6 +863,20 @@ function applyCloud(x){
     }
     if(+o.amount>0) r[13]=+o.amount;
   });
+  // v8：待生效登记 → 生效日前备注「⏳待生效」，到生效日自动切换转股价/触发价（后面重算循环即用新价）
+  const _pd = x.pending || {};
+  const _today = new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+  Object.keys(_pd).forEach(code=>{
+    const p=_pd[code]||{}; const rv=REVISE2.find(v=>v[0]===code);
+    if(!rv||!+p.cp) return;
+    rv[5]=rv[5].replace(/｜📌 自动切换:[^｜]*$/,'').replace(/｜⏳ 待生效:[^｜]*$/,'');
+    if(p.from && _today>=p.from){
+      rv[1]=String(p.cp); if(p.trigger) rv[2]=String(p.trigger);
+      rv[5]+='｜📌 自动切换:'+p.from+' 起新转股价 '+p.cp+(p.note?('（'+p.note+'）'):'');
+    } else if(p.from){
+      rv[5]+='｜⏳ 待生效:公告拟调至 '+p.cp+'，'+p.from+' 自动切换';
+    }
+  });
   // v3：云端正股价 → 更新下修监控页「正股价」列与触发判断；并按 转股价×正股价 重算转股价值/溢价率
   const _stk = x.stk || {};
   CB.forEach(c=>{
