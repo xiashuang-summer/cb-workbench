@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-可转债工作台 · 每日抓取脚本 v8（GitHub Actions 每个交易日约 08:30 北京时间运行）
-1) 东方财富 ulist 接口 → 13 只转债 + 13 只正股 的最新价/涨跌幅（失败自动切腾讯行情）
-2) 东方财富公告接口 → 13 只正股近 14 天的 赎回/下修/回售/评级/兑付 等公告
+可转债工作台 · 每日抓取脚本 v9（GitHub Actions 每个交易日约 08:30 北京时间运行）
+1) 东方财富 ulist 接口 → 14 只转债 + 14 只正股 的最新价/涨跌幅（失败自动切腾讯行情）
+2) 东方财富公告接口 → 14 只正股近 14 天的 赎回/下修/回售/评级/兑付 等公告
 3) 转股价值/溢价率一律自算：转股价(条款快照 CP_SNAPSHOT) × 正股价 → 转股价值 → 溢价率；算不出就不写（页面保留快照值）
 5) v3.5：腾讯备用通道同步抓正股价；自算结果带 selfcalc 标记；彻底移除数据中心溢价脏字段回退（"溢价100%"污染源头）
 4) v3 新增：data.json 写入每只正股最新价 stockPrice 与 stk 表 → 页面「正股价」列每日自动更新
@@ -19,6 +19,8 @@ v6 新增（v9 包）：
   10) 条款比例表 TRIG_RATIO（聚源 2026-12-01 核对）：温氏90%、中特/希望2/牧原/帝欧80%、其余85%；计数均 15/30
   11) convStart 转股起始日（数据中心多字段候选）、cpCloud 数据中心转股价（页面漂移警示）、
       last_revise PENDING 生效当日自动记录
+v9 新增（v15 包）：清单外置——同目录 bonds.json 存在且非空时，BONDS/CP_SNAPSHOT/TRIG_RATIO 全部以它为准
+  （页面「＋添加/删除 → 同步到云端」自动维护），读不到才用内置快照
 v8 新增（v11 包）：kline 同一次抓取附带强赎计数 over（≥转股价×130% 天数），供强赎监控页使用
 v7 新增（v10 包）：
   12) 剩余规模 remainSize：数据中心 REMAIN_SIZE 多候选字段抓取，自动归一为亿元写入 data.json，
@@ -46,13 +48,14 @@ BONDS = [
     ("113058", "友发转债", "601686", "友发集团"),
     ("127061", "美锦转债", "000723", "美锦能源"),
     ("118070", "南芯转债", "688484", "南芯科技"),
+    ("113701", "祥和转债", "603500", "祥和实业"),   # v14：2026-12-01 应要求纳入，聚源核对
 ]
 # v3.5 转股价条款快照（2026-11-27 核对 / 11-30 补温氏 16.09）：自算溢价优先用它，防数据中心过期转股价
 CP_SNAPSHOT = {
     "118077": 44.62, "127056": 13.69, "127040": 7.15, "127049": 10.13,
     "127047": 5.10,  "127050": 13.32, "127045": 43.32, "113691": 2.00,
     "123107": 16.09, "118076": 86.40, "113058": 4.48,  "127061": 3.47,
-    "118070": 43.71,
+    "118070": 43.71, "113701": 13.37,
 }
 
 # v8 待生效登记：下修/除权调息公告一出即在此登记，生效日前溢价仍按旧价算（与市场口径一致），
@@ -63,6 +66,28 @@ PENDING = {}
 
 # v6 下修条款（聚源 2026-12-01 逐只核对）：修正触发比例（未列出者 85%）；计数机制全部 15/30
 TRIG_RATIO = {"127056": 0.80, "127049": 0.80, "127045": 0.80, "127047": 0.80, "123107": 0.90}
+
+
+def load_bonds_cfg():
+    """v9：监控清单以仓库 bonds.json 为准（页面自助增删+同步维护）；读不到/为空则用内置快照"""
+    global BONDS, CP_SNAPSHOT, TRIG_RATIO
+    try:
+        with io.open("bonds.json", encoding="utf-8") as fh: cfg = json.load(fh)
+    except FileNotFoundError:
+        print("bonds.json not found -> 内置清单"); return
+    except Exception as e:
+        print("bonds.json parse fail: %s -> 内置清单" % e); return
+    bs = cfg.get("bonds") or []
+    nb = [(str(b.get("code")), b.get("name") or "", str(b.get("sc") or ""), b.get("sn") or "")
+          for b in bs if b.get("code") and b.get("sc")]
+    if not nb:
+        print("bonds.json empty -> 内置清单"); return
+    BONDS = nb
+    CP_SNAPSHOT = {str(b["code"]): float(b["cp"]) for b in bs if b.get("cp")}
+    TRIG_RATIO = {str(b["code"]): float(b["trig"]) for b in bs if b.get("trig")}
+    print("bonds.json loaded: %d 只" % len(BONDS))
+
+load_bonds_cfg()
 REVISE_REQ, REVISE_WIN = 15, 30
 
 ANN_KW = re.compile(r"赎回|下修|向下修正|价格修正|转股价|回售|评级|付息|兑付|到期|摘牌|募集资金改变用途")
@@ -326,7 +351,7 @@ def main():
             "revise_count": revise_count, "last_revise": last_rev}
     json.dump(data, io.open("data.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
-    print("OK v8 src=%s quotes=%d/26 prem=%d stk=%d ann=%d rc=%d lr=%d" % (src, len(quotes), len(prem), len(stk), len(ann), len(revise_count), len(last_rev)))
+    print("OK v9 src=%s quotes=%d/26 prem=%d stk=%d ann=%d rc=%d lr=%d" % (src, len(quotes), len(prem), len(stk), len(ann), len(revise_count), len(last_rev)))
 
 if __name__ == "__main__":
     main()

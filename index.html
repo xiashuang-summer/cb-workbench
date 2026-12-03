@@ -120,6 +120,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
     <div class="top-act">
       <button class="live" id="btnLive" onclick="liveUpdate()">⟳ 刷新行情</button>
       <label class="autolabel" title="勾选后页面打开期间每60秒自动刷新一次"><input type="checkbox" id="autoTick" onchange="autoTick(this.checked)">自动60s</label>
+      <button onclick="openAddBond()">＋ 清单</button>
       <button onclick="openImport()">导入数据</button>
       <button onclick="exportCSV()">导出CSV</button>
     </div>
@@ -188,7 +189,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 <div class="view" id="v-redeem"><div class="evnote"></div><div class="card">
 <h3>强赎进度监控（重点监控清单 · 正股价 ≥ 转股价×130% 计数）</h3>
 <div class="chips" id="redeemSum" style="margin-bottom:10px"></div>
-<p class="muted" style="margin-bottom:10px;font-size:12.5px">条款（聚源 2026-12-01 逐只核对，13 只一致）：转股期内，连续 30 个交易日中至少 15 个交易日收盘价 ≥ 当期转股价×130%，公司<b>有权</b>按面值+当期应计利息赎回——达标后是否赎回由董事会决定，也可能公告不赎回。「强赎触发价」= 转股价×1.3 实时换算；「距触发」= 正股价相对触发价的位置：<b>差 X% 触发</b>＝还差 X% 涨幅才够到触发价，<b>已超触发</b>才是真正站上触发价（还需凑满 15/30 天计数，页面标橙/红提醒）；「计数进度」由云端每日抓正股近 30 个交易日收盘价自动统计（GitHub 海外 IP 偶尔抓不到时显示 —）；转股期未开放的券计数不生效。达标≠立即赎回，最终以「可能强制赎回」公告为准，见下方公告卡。</p>
+<p class="muted" style="margin-bottom:10px;font-size:12.5px">条款（聚源逐只核对，清单内全部为 130% + 15/30）：转股期内，连续 30 个交易日中至少 15 个交易日收盘价 ≥ 当期转股价×130%，公司<b>有权</b>按面值+当期应计利息赎回——达标后是否赎回由董事会决定，也可能公告不赎回。「强赎触发价」= 转股价×1.3 实时换算；「距触发」= 正股价相对触发价的位置：<b>差 X% 触发</b>＝还差 X% 涨幅才够到触发价，<b>已超触发</b>才是真正站上触发价（还需凑满 15/30 天计数，页面标橙/红提醒）；「计数进度」由云端每日抓正股近 30 个交易日收盘价自动统计（GitHub 海外 IP 偶尔抓不到时显示 —）；转股期未开放的券计数不生效。达标≠立即赎回，最终以「可能强制赎回」公告为准，见下方公告卡。</p>
 <div class="tbl-wrap"><table id="redeemTbl" style="min-width:1100px"></table></div>
 <h3 style="margin-top:16px">🔔 强赎相关公告（近 14 天自动筛选：赎回 / 摘牌）</h3>
 <div id="redeemAnn"></div>
@@ -244,9 +245,11 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 <div class="hint">输入 <b>6 位代码</b> 或 <b>名称关键字</b> → 查询 → ＋添加。新券<b>立即进入所有页面</b>：重点监控 / 强赎 / 下修 / 临期 / 行情看板 / 公告查询，数据保存在<b>本机浏览器</b>（换电脑/清缓存需重新添加）。<br>
 价格类：随「⟳ 刷新行情」实时更新；<b>条款类</b>（转股价/到期日/评级等）取自东方财富字段，<b>未经聚源核对</b>（下修比例暂按 85% 估算）。<b>添加后请把代码发助手</b>：核对聚源条款 + 纳入云端 fetch，之后溢价率/计数/公告才会每天自动更新，页面「＋添加」标记也会被替换为正式监控。</div>
 <div class="row" style="justify-content:flex-start"><input id="addQ" placeholder="如：113050 或 睿创" style="flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px" onkeydown="if(event.key==='Enter')addBondSearch()">
-<button class="btn" onclick="addBondSearch()">查询</button></div>
+<button class="btn" onclick="addBondSearch()">查询</button>
+<select id="addTrig" title="新券的下修触发比例（不确定就 85%，添加后可在下方清单里改）" style="padding:7px;border:1px solid var(--line);border-radius:8px;font-size:12.5px"><option value="0.85">下修比例 85%（多数）</option><option value="0.80">80%</option><option value="0.90">90%</option></select></div>
 <div id="addResult" style="margin-top:10px"></div>
 <div id="extraList" style="margin-top:14px"></div>
+<div id="manageList" style="margin-top:14px"></div>
 <div class="row"><button class="btn ghost" onclick="closeAddBond()">关闭</button></div>
 </div></div>
 
@@ -266,15 +269,16 @@ let CB = [
 ["118076","先锋转债","688605","先锋精科","AA",160.00,15.79,0,61.52,124.6,37.0,7.50,5.70,4.33,"watch,new,hot"],
 ["113058","友发转债","601686","友发集团","AA",115.74,3.34,0,95.09,17.8,0.7,18.64,1.34,0.80,"watch"],
 ["127061","美锦转债","000723","美锦能源","A",85.27,2.82,3.23,80.40,3.1,-24.7,27.74,1.40,1.30,"watch,risk"],
-["118070","南芯转债","688484","南芯科技","AA+",130.84,7.30,0,59.83,103.8,20.8,15.87,5.56,1.86,"watch,new"]
+["118070","南芯转债","688484","南芯科技","AA+",130.84,7.30,0,59.83,103.8,20.8,15.87,5.56,1.86,"watch,new"],
+["113701","祥和转债","603500","祥和实业","A+",140.89,0,0,78.38,79.7,53.4,4.00,5.26,0,"watch,new"]
 ];
 
 
 /* 事件类数据 */
-const REDEEM_NOTES = {"118077":"转股期 2027-04-12 才开始，当前无法触发强赎；溢价 166% 纯情绪炒作","118076":"转股期 2027-02-12 才开始，当前无法触发强赎；溢价 125% 高波动","118070":"转股期 2026-12-25 开始（临近），溢价 104%，开放后关注向双低回归","127050":"11-20 刚下修促转股，警惕后续满足 15/30 公告强赎","127056":"07-23 已下修，关注下修后强赎意愿"};
+const REDEEM_NOTES = {"118077":"转股期 2027-04-12 才开始，当前无法触发强赎；溢价 166% 纯情绪炒作","118076":"转股期 2027-02-12 才开始，当前无法触发强赎；溢价 125% 高波动","118070":"转股期 2026-12-25 开始（临近），溢价 104%，开放后关注向双低回归","127050":"11-20 刚下修促转股，警惕后续满足 15/30 公告强赎","127056":"07-23 已下修，关注下修后强赎意愿" ,"113701":"2026-09-09 已开放转股；A+ 次新高溢价（~80%），强赎触发价 17.38 需正股涨 66%，尚远"};
 /* v9 条款快照（聚源 2026-12-01 逐只核对）：转股起始日 / 最近一次转股价调整 */
-const CONVMAP={"113058":"2022-10-10","113691":"2025-05-06","118070":"2026-12-25","118076":"2027-02-12","118077":"2027-04-12","123107":"2021-10-08","127040":"2022-01-13","127045":"2022-02-21","127047":"2022-04-29","127049":"2022-05-09","127050":"2022-05-17","127056":"2022-09-05","127061":"2022-10-26"};
-const LASTADJ={"127050":"2026-11-20 下修 15.07→13.32","127061":"2026-07-17 下修 5.26→3.47","127056":"2026-09-16 派现 13.89→13.69（07-23 下修 21.78→13.89）","118070":"2026-08-05 增发摊薄 43.84→43.71","118076":"2026-08-06 首发 86.40 未调整","118077":"2026-11-17 派现 44.82→44.62","127049":"2026-09-01 增发摊薄 10.59→10.13","127040":"2026-11-13 派现 7.35→7.15","127045":"2026-05-27 派现 43.74→43.32","113058":"2026-01-21 派现 4.77→4.48","123107":"2026-06-24 派现 16.29→16.09","113691":"自发行以来未调整","127047":"2024-11 下修至 5.10（近期无新调整）"};
+const CONVMAP={"113058":"2022-10-10","113691":"2025-05-06","118070":"2026-12-25","118076":"2027-02-12","118077":"2027-04-12","123107":"2021-10-08","127040":"2022-01-13","127045":"2022-02-21","127047":"2022-04-29","127049":"2022-05-09","127050":"2022-05-17","127056":"2022-09-05","127061":"2022-10-26" ,"113701":"2026-09-09"};
+const LASTADJ={"127050":"2026-11-20 下修 15.07→13.32","127061":"2026-07-17 下修 5.26→3.47","127056":"2026-09-16 派现 13.89→13.69（07-23 下修 21.78→13.89）","118070":"2026-08-05 增发摊薄 43.84→43.71","118076":"2026-08-06 首发 86.40 未调整","118077":"2026-11-17 派现 44.82→44.62","127049":"2026-09-01 增发摊薄 10.59→10.13","127040":"2026-11-13 派现 7.35→7.15","127045":"2026-05-27 派现 43.74→43.32","113058":"2026-01-21 派现 4.77→4.48","123107":"2026-06-24 派现 16.29→16.09","113691":"自发行以来未调整","127047":"2024-11 下修至 5.10（近期无新调整）" ,"113701":"2026-06-22 派现 13.59→13.37"};
 const REVISE2 = [
  ["127061","3.47","2.95","2.79","已触发","07-17 已下修 5.26→3.47；正股再度低于修正触发价，回售期（2026-04-20 起）内二次下修预期强"],
  ["127049","10.13","8.10","6.63","已触发","正股深度低于修正触发价 8.10 及回售触发价 7.09，回售申报压力下下修博弈价值高，关注董事会/股东会公告"],
@@ -288,13 +292,14 @@ const REVISE2 = [
  ["127040","7.15","6.08","7.25","未触发","11-13 派现后转股价 7.15；临期以促转股为主，下修必要性低"],
  ["127045","43.32","34.66","43.22","未触发","转股价 43.32；偏股性、转股价值高，下修诉求低"],
  ["113058","4.48","3.81","4.26","未触发","债底型双低券，正股与转股价偏离温和，下修诉求低"],
- ["123107","16.09","14.48","16.47","未触发","2026-11-30 经 iFinD 核对转股价 16.09；AAA 高转股价值临期券（2027-03-29 到期），下修诉求低，重点盯最后交易日/兑付公告；转股起始 2021-10-08；下修触发条款为 90%（聚源 2026-12-01 核对），修正触发价=16.09×90%=14.48（原按 85% 误算 13.68，v9 已修正）"]
+ ["123107","16.09","14.48","16.47","未触发","2026-11-30 经 iFinD 核对转股价 16.09；AAA 高转股价值临期券（2027-03-29 到期），下修诉求低，重点盯最后交易日/兑付公告；转股起始 2021-10-08；下修触发条款为 90%（聚源 2026-12-01 核对），修正触发价=16.09×90%=14.48（原按 85% 误算 13.68，v9 已修正）"],
+ ["113701","13.37","11.36","10.48","低于触发价","2026-03-26 上市次新，09-09 已开放转股；06-22 派现 13.59→13.37；正股 10.48 已低于修正触发价 11.36（约 8%），15/30 计数已在进行，盯董事会表态；A+ 低评级高溢价，下修诉求与炒作波动并存"]
 ];
 
 
 
 /* 到期日（聚源条款）——「剩余天数」按打开页面当天动态重算，每日自动更新 */
-const MDATE={"118077":"2032-09-29","127056":"2028-02-25","127040":"2027-07-07","127049":"2027-11-02","127047":"2027-10-25","127050":"2027-11-11","127045":"2027-08-16","113691":"2030-10-28","123107":"2027-03-29","118076":"2032-08-06","113058":"2028-03-30","127061":"2028-04-20","118070":"2032-06-18"};
+const MDATE={"118077":"2032-09-29","127056":"2028-02-25","127040":"2027-07-07","127049":"2027-11-02","127047":"2027-10-25","127050":"2027-11-11","127045":"2027-08-16","113691":"2030-10-28","123107":"2027-03-29","118076":"2032-08-06","113058":"2028-03-30","127061":"2028-04-20","118070":"2032-06-18","113701":"2032-03-03"};
 CB.forEach(r=>{const m=MDATE[r[0]];if(m){const dd=(new Date(m+'T15:00:00+08:00')-new Date())/86400000;if(isFinite(dd)&&dd>0)r[12]=+(dd/365).toFixed(3);}});
 
 /* ================== 工具 ================== */
@@ -311,7 +316,7 @@ const rec=r=>({code:r[0],name:r[1],sc:r[2],sn:r[3],rating:r[4],price:r[5],chg:r[
 const dlow=r=>r.price+r.prem;
 
 /* ================== 重点监控清单 ================== */
-const FOCUS=["118077","127056","127040","127049","127047","127050","127045","113691","123107","118076","113058","127061","118070"];
+const FOCUS=["118077","127056","127040","127049","127047","127050","127045","113691","123107","118076","113058","127061","118070","113701"];
 const FOCUS_FLAGS={
  "127049":["回售条款已触发（正股<转股价70%）","下修博弈升温"],
  "127061":["回售期内","预计触发二次下修","信用风险：YTM≈31%"],
@@ -321,7 +326,7 @@ const FOCUS_FLAGS={
  "118070":["11-27 预计触发下修","12-25 开放转股"],
  "118076":["11-20 公告不下修","转股期未开放（2027-02-12）"],
  "118077":["转股期未开放（2027-04-12）"]
-};
+ ,"113701":["A+ 低评级次新","溢价 ~80% 炒作特征","正股已低于下修触发价"]};
 const WATCH_NOTES={
  "118077":"2026-10-27 上市的次新券，今日 +10.1%；溢价 166%，纯情绪炒作，关注情绪退潮回落风险",
  "118076":"2026-08-26 上市，今日 +15.8%；溢价 125%，高波动，转股期 2027-02-12 才开放；11-20 公告本次不下修",
@@ -336,7 +341,7 @@ const WATCH_NOTES={
  "123107":"到期 2027-03-29（剩余天数见动态倒数）；iFinD 核对转股价 16.09，溢价约 6.6% 高转股价值，重点盯最后交易日/兑付公告",
  "113058":"到期 2028-03-30；债底溢价 0.7%、YTM 1.2%，防御性好，适合双低策略",
  "127061":"A 评级+跌破面值+纯债溢价 -24.7%（YTM≈31%）；回售期已始，重大信用风险，仅适合高风险偏好博弈回售/下修"
-};
+ ,"113701":"天台祥和（轨交减震橡胶件）次新迷你券，余额仅 4 亿；A+ 评级、溢价 ~80% 情绪盘；正股已低于下修触发价约 8%，关注下修博弈；到期赎回价 114，下修比例 85%·15/30"};
 
 /* ================== 导航 ================== */
 $('#nav').addEventListener('click',e=>{
@@ -605,7 +610,7 @@ function renderRedeem(){
     '计数中 '+cnting.length+' 只'+(maxd!=null?(' · 最高 '+maxd+'/15'):''),
     near10?('⚠ 距触发仅差≤10% '+near10+' 只'):'',
     '转股期未开放 '+closed+' 只',
-    '条款：130% · 15/30（聚源 12-01 核对 13 只一致）',
+    '条款：130% · 15/30（聚源逐只核对一致）',
     CLOUD_TIME?('计数云端 '+CLOUD_TIME):'计数进度待云端抓取'
   ].filter(Boolean).map(t=>'<span class="chip" style="cursor:default'+(/(已达标（盯公告）[1-9]|距触发仅差≤10% [1-9])/.test(t)?';background:#fdecec;border-color:#f5b5b5;color:#c22':'')+'">'+t+'</span>').join('');
   rows.sort((a,b)=>{ if(a.open!==b.open)return a.open?-1:1;
@@ -645,9 +650,9 @@ function renderRedeemAnn(){
 
 /* v11 到期赎回价全表（聚源「含权债行权提示」行权价格 2026-12-01 逐只核对；均为含最后一期利息口径，精确以募集说明书为准。
    此前 v10 已核对的 国泰108 / 帝欧115 与本次一致） */
-const REDPMAP={"113058":{p:112,n:"含末利"},"113691":{p:110,n:"含末利"},"118070":{p:108,n:"含末利"},"118076":{p:110,n:"含末利"},"118077":{p:110,n:"含末利"},"123107":{p:108,n:"含末利"},"127040":{p:108,n:"含末利"},"127045":{p:107,n:"含末利"},"127047":{p:115,n:"含末利"},"127049":{p:107,n:"含末利"},"127050":{p:110,n:"含末利"},"127056":{p:106,n:"含末利"},"127061":{p:118,n:"含末利"}};
+const REDPMAP={"113058":{p:112,n:"含末利"},"113691":{p:110,n:"含末利"},"118070":{p:108,n:"含末利"},"118076":{p:110,n:"含末利"},"118077":{p:110,n:"含末利"},"123107":{p:108,n:"含末利"},"127040":{p:108,n:"含末利"},"127045":{p:107,n:"含末利"},"127047":{p:115,n:"含末利"},"127049":{p:107,n:"含末利"},"127050":{p:110,n:"含末利"},"127056":{p:106,n:"含末利"},"127061":{p:118,n:"含末利"},"113701":{p:114,n:"含末利"}};
 /* v11 下一付息日（聚源债券基本资料 2026-12-01 快照；最后一年付息与到期赎回合并支付的，日期=到期日） */
-const NPMAP={"113058":"2027-03-30","113691":"2027-10-28","118070":"2027-06-18","118076":"2027-08-06","118077":"2027-09-29","123107":"2027-03-29","127040":"2027-07-07","127045":"2027-08-16","127047":"2027-10-25","127049":"2027-11-02","127050":"2027-11-11","127056":"2027-02-25","127061":"2027-04-20"};
+const NPMAP={"113058":"2027-03-30","113691":"2027-10-28","118070":"2027-06-18","118076":"2027-08-06","118077":"2027-09-29","123107":"2027-03-29","127040":"2027-07-07","127045":"2027-08-16","127047":"2027-10-25","127049":"2027-11-02","127050":"2027-11-11","127056":"2027-02-25","127061":"2027-04-20" ,"113701":"2027-03-03"};
 function renderMature(){
   const fmap={};CB.map(rec).forEach(r=>fmap[r.code]=r);
   const recs=FOCUS.filter(c=>fmap[c]).map(c=>fmap[c]).sort((a,b)=>a.years-b.years);
@@ -801,7 +806,7 @@ function fillEvNotes(){
 /* ================== 公告速查（东方财富公告接口 · 浏览器直连） ================== */
 let ANN=[], ANN_LASTQ='';
 let CLOUD_TIME='';
-const ANN_STOCKS=[["118077","莱特转债","688150"],["127056","中特转债","000708"],["127040","国泰转债","002091"],["127049","希望转2","000876"],["127047","帝欧转债","002798"],["127050","麒麟转债","002984"],["127045","牧原转债","002714"],["113691","和邦转债","603077"],["123107","温氏转债","300498"],["118076","先锋转债","688605"],["113058","友发转债","601686"],["127061","美锦转债","000723"],["118070","南芯转债","688484"]];
+const ANN_STOCKS=[["118077","莱特转债","688150"],["127056","中特转债","000708"],["127040","国泰转债","002091"],["127049","希望转2","000876"],["127047","帝欧转债","002798"],["127050","麒麟转债","002984"],["127045","牧原转债","002714"],["113691","和邦转债","603077"],["123107","温氏转债","300498"],["118076","先锋转债","688605"],["113058","友发转债","601686"],["127061","美锦转债","000723"],["118070","南芯转债","688484"],["113701","祥和转债","603500"]];
 function annType(t){t=t||'';
   if(/下修|向下修正|转股价格修正|修正转股价格/.test(t))return '<span class="ann-type" style="background:#e8f1ff;color:#155bbf">下修</span>';
   if(/赎回/.test(t))return '<span class="ann-type" style="background:#fdecec;color:#c22">赎回</span>';
@@ -1002,15 +1007,22 @@ function injectOne(e){
   if(!FOCUS.includes(e.code))FOCUS.push(e.code);
   if(e.expire&&!MDATE[e.code])MDATE[e.code]=e.expire;
   if(!(e.code in CONVMAP))CONVMAP[e.code]=e.convStart||'未知';
-  if(!REVISE2.some(r=>r[0]===e.code))REVISE2.push([e.code,(e.cp?e.cp.toFixed(2):'—')+'(待核)',(e.cp?'≈'+(e.cp*0.85).toFixed(2)+'(估)':'—'),(e.scPrice?e.scPrice.toFixed(2):'—'),'未触发(待核条款)','＋'+(e.addedAt||'')+' 浏览器添加；转股价/下修比例取自东财字段未经聚源核对，把代码发助手核对后纳入云端每日抓取']);
+  if(!REVISE2.some(r=>r[0]===e.code)){
+    const tr=e.trig||0.85, vT=e.ver?'':'(待核)', eT=e.ver?'':'(估)';
+    REVISE2.push([e.code,(e.cp?e.cp.toFixed(2):'—')+vT,
+      (e.cp?(e.ver?'':'≈')+(e.cp*tr).toFixed(2)+eT:'—'),
+      (e.scPrice?e.scPrice.toFixed(2):'—'),e.ver?'未触发':'未触发(待核条款)',
+      '＋'+(e.addedAt||'')+(e.ver?' 来自云端清单（条款已核）':' 浏览器添加；转股价/下修比例为东财字段未经聚源核对，点下方「同步到云端」后 fetch 明日即代抓行情/公告/溢价')]);
+  }
   if(!ANN_STOCKS.some(a=>a[0]===e.code))ANN_STOCKS.push([e.code,e.name,e.sc]);
 }
 function injectExtra(){EXTRA.forEach(injectOne)}
-function openAddBond(){document.getElementById('addModal').classList.add('on');renderExtraList();document.getElementById('addResult').innerHTML=''}
+function openAddBond(){document.getElementById('addModal').classList.add('on');renderExtraList();renderManage();document.getElementById('addResult').innerHTML=''}
 function closeAddBond(){document.getElementById('addModal').classList.remove('on')}
 function renderExtraList(){
   const el=document.getElementById('extraList'); if(!el)return;
-  el.innerHTML=EXTRA.length?('<h3 style="font-size:14px">我添加的转债（保存在本机浏览器）</h3><div class="tbl-wrap" style="border:none"><table style="min-width:560px"><thead><tr><th class="l">转债</th><th>代码</th><th>转股价(东财·待核)</th><th>添加日</th><th></th></tr></thead><tbody>'+EXTRA.map(e=>'<tr><td class="l nm">'+e.name+'</td><td class="muted">'+e.code+'</td><td>'+(e.cp||'—')+'</td><td class="muted">'+(e.addedAt||'')+'</td><td><a href="javascript:;" onclick="delExtra(\''+e.code+'\')">移除</a></td></tr>').join('')+'</tbody></table></div>'):'<p class="muted" style="font-size:12.5px">尚未添加过转债。内置 13 只由助手维护、云端每日自动抓取；自行添加的券在本机生效：价格随「⟳ 刷新行情」更新、公告随「立即查询」覆盖，条款数字请尽快发助手核对纳入云端。</p>';
+  const localEx=EXTRA.filter(e=>!e.repo);
+  el.innerHTML=localEx.length?('<h3 style="font-size:14px">我添加的转债（保存在本机浏览器）</h3><div class="tbl-wrap" style="border:none"><table style="min-width:560px"><thead><tr><th class="l">转债</th><th>代码</th><th>转股价(东财·待核)</th><th>添加日</th><th></th></tr></thead><tbody>'+localEx.map(e=>'<tr><td class="l nm">'+e.name+'</td><td class="muted">'+e.code+'</td><td>'+(e.cp||'—')+'</td><td class="muted">'+(e.addedAt||'')+'</td><td><a href="javascript:;" onclick="delExtra(\''+e.code+'\')">移除</a></td></tr>').join('')+'</tbody></table></div>'):'<p class="muted" style="font-size:12.5px">尚未添加过转债。内置 13 只由助手维护、云端每日自动抓取；自行添加的券在本机生效：价格随「⟳ 刷新行情」更新、公告随「立即查询」覆盖，条款数字请尽快发助手核对纳入云端。</p>';
 }
 function delExtra(code){EXTRA=EXTRA.filter(e=>e.code!==code);saveExtra();location.reload()}
 async function addBondSearch(){
@@ -1047,6 +1059,7 @@ async function addBondPick(i){
     size:+emPick(row,['REMAIN_SIZE','RESIDUAL_SIZE','REST_SIZE'])||0,
     expire:String(emPick(row,['EXPIRE_DATE','MATURITY_DATE','DATE_END'])||'').slice(0,10),
     convStart:String(emPick(row,['TRANSFER_START_DATE','CONV_START_DATE','CONVERT_START_DATE','TRANSFER_DATE'])||'').slice(0,10),
+    trig:+(((document.getElementById('addTrig')||{}).value)||0.85),
     price:0,chg:0,scPrice:0,scChg:0,
     addedAt:new Date().toISOString().slice(0,10)};
   try{
@@ -1077,6 +1090,138 @@ async function extraRefresh(){
         if(e.cp>0&&row[5]>0){const cv=100/e.cp*sq.p;row[8]=+cv.toFixed(2);row[9]=+((row[5]/cv-1)*100).toFixed(1)}}
     });
   }catch(err){}
+}
+
+/* ================== v15 清单驱动（bonds.json 为唯一数据源）+ GitHub 云同步 ================== */
+const BUILTIN=CB.map(r=>r[0]);
+const LS_REMOVED='cb_removed_v1', LS_TOKEN='gh_token', LS_SYNCED='cb_synced_at';
+const GH_REPO='xiashuang-summer/cb-workbench';
+let REMOVED=[]; try{REMOVED=JSON.parse(localStorage.getItem(LS_REMOVED)||'[]')}catch(e){}
+let TRIGLOCAL={}; try{TRIGLOCAL=JSON.parse(localStorage.getItem('cb_trig_v1')||'{}')}catch(e){}
+let REPO_LISTED=false;
+const saveRemoved=()=>{try{localStorage.setItem(LS_REMOVED,JSON.stringify(REMOVED))}catch(e){}};
+function dropCode(code){
+  CB=CB.filter(r=>r[0]!==code);
+  FOCUS.splice(0,FOCUS.length,...FOCUS.filter(c=>c!==code));
+  REVISE2.splice(0,REVISE2.length,...REVISE2.filter(r=>r[0]!==code));
+  ANN_STOCKS.splice(0,ANN_STOCKS.length,...ANN_STOCKS.filter(a=>a[0]!==code));
+}
+function trigOf(code){return TRIGLOCAL[code]||(/^123107$/.test(code)?0.90:(/^(127056|127049|127045|127047)$/.test(code)?0.80:0.85));}
+function injectEntry(b){
+  const code=String(b.code);
+  if(CB.some(r=>r[0]===code))return;
+  const e={code:code,name:b.name||code,sc:String(b.sc||''),sn:b.sn||'',rating:b.rating||'',
+    cp:+b.cp||0,trig:+b.trig||0.85,size:+b.size||0,expire:b.expire||'',convStart:(b.convStart==='未知'?'':b.convStart)||'',
+    price:+b.price||0,chg:0,scPrice:+b.stockPrice||0,scChg:0,ver:!!b.ver,
+    addedAt:b.addedAt||'云端清单',redp:+b.redp||0,np:b.np||''};
+  EXTRA=EXTRA.filter(x=>x.code!==code);EXTRA.push(Object.assign({},e,{repo:true}));
+  injectOne(e);
+  if(e.redp&&!REDPMAP[code])REDPMAP[code]={p:e.redp,n:'含末利'};
+  if(e.np&&!NPMAP[code])NPMAP[code]=e.np;
+}
+function applyRepo(bonds){
+  REPO_LISTED=true;
+  REMOVED.forEach(c=>{if(CB.some(r=>r[0]===c))dropCode(c)});  // 本机删除名单优先于仓库清单
+  const set=new Set(bonds.map(b=>String(b.code||'')));
+  CB=CB.filter(r=>set.has(r[0]));
+  FOCUS.splice(0,FOCUS.length,...FOCUS.filter(c=>set.has(c)));
+  REVISE2.splice(0,REVISE2.length,...REVISE2.filter(r=>set.has(r[0])));
+  ANN_STOCKS.splice(0,ANN_STOCKS.length,...ANN_STOCKS.filter(a=>set.has(a[0])));
+  bonds.forEach(b=>{
+    const code=String(b.code||''); if(!code)return;
+    if(REMOVED.includes(code))return;
+    const rv=REVISE2.find(r=>r[0]===code);
+    if(rv){  // 已存在（内置券）：仓库条款字段为准 → 内置数字也"可被覆盖"，不再写死
+      if(+b.cp>0&&!/已下修/.test(rv[4])){rv[1]=String((+b.cp).toFixed(2)+(b.ver?'':'(待核)'));
+        rv[2]=(+b.cp*(+b.trig||0.85)).toFixed(2)+(b.ver?'':'(估)');}
+    }
+    if(b.expire)MDATE[code]=b.expire;
+    if(b.convStart&&b.convStart!=='未知')CONVMAP[code]=b.convStart;
+    if(+b.redp)REDPMAP[code]={p:+b.redp,n:'含末利'};
+    if(b.np)NPMAP[code]=b.np;
+    if(!CB.some(r=>r[0]===code))injectEntry(b);
+  });
+}
+async function bootList(){
+  try{
+    const r=await fetch('bonds.json?ts='+Date.now(),{cache:'no-store'});
+    if(r&&r.ok){const j=await r.json();
+      if(j&&Array.isArray(j.bonds)&&j.bonds.length)applyRepo(j.bonds);}
+  }catch(e){}
+  REMOVED.forEach(c=>{if(BUILTIN.includes(c))dropCode(c)});
+  EXTRA.forEach(injectOne);
+}
+function exportCfg(){
+  const cmap={};EXTRA.forEach(e=>cmap[e.code]=e);
+  return {updated:new Date().toISOString().slice(0,16).replace('T',' '),
+    note:'监控清单唯一数据源：页面增删后点同步覆盖本文件；fetch.py 与 index.html 都以此为准',
+    bonds:CB.map(r=>{
+      const rv=REVISE2.find(v=>v[0]===r[0]); const ex=cmap[r[0]]||{};
+      const cp=rv?(parseFloat(String(rv[1]).replace(/[^\d.]/g,''))||0):0;
+      return {code:r[0],name:r[1],sc:r[2],sn:r[3],rating:r[4],cp:cp,
+        trig:ex.trig||TRIGLOCAL[r[0]]||trigOf(r[0]),
+        expire:MDATE[r[0]]||'',convStart:(CONVMAP[r[0]]==='未知'?'':CONVMAP[r[0]])||'',
+        redp:(REDPMAP[r[0]]||{}).p||0,np:NPMAP[r[0]]||'',
+        size:r[11]||0,price:r[5]||0,prem:r[9]||0,tags:r[14]||'',
+        ver:BUILTIN.includes(r[0])?true:!!ex.ver,addedAt:ex.addedAt||''};})};
+}
+function rmBond(code){
+  if(!confirm('从监控清单删除 '+code+'？\n（本机立即消失；点「同步到云端」后 fetch 也从明天起不再抓取）'))return;
+  const wasLocal=EXTRA.some(e=>e.code===code&&!e.repo);
+  EXTRA=EXTRA.filter(e=>e.code!==code);saveExtra();
+  if(!wasLocal&&!REMOVED.includes(code)){REMOVED.push(code);saveRemoved();}
+  location.reload();
+}
+function editBond(code){
+  const rv=REVISE2.find(r=>r[0]===code); const ex=EXTRA.find(e=>e.code===code);
+  const cpIn=prompt('新的转股价（以公告为准；留空=不改）：',rv?String(rv[1]).replace(/[^\d.]/g,''):'');
+  const trIn=prompt('下修触发比例 %（80 / 85 / 90；留空=不改）：',String(Math.round((ex&&ex.trig||TRIGLOCAL[code]||trigOf(code))*100)));
+  let t=(ex&&ex.trig)||TRIGLOCAL[code]||trigOf(code);
+  if(trIn!==null&&trIn!==''){const v=parseFloat(trIn)/100;
+    if([0.8,0.85,0.9].indexOf(v)<0)return toast('下修比例仅支持 80 / 85 / 90','err');
+    t=v; if(ex){ex.trig=v;saveExtra();}
+    else{TRIGLOCAL[code]=v;try{localStorage.setItem('cb_trig_v1',JSON.stringify(TRIGLOCAL))}catch(e){}}}
+  if(cpIn!==null&&cpIn!==''){const v=parseFloat(cpIn);
+    if(!(v>0))return toast('转股价无效','err');
+    if(rv){rv[1]=v.toFixed(2);rv[2]=(v*t).toFixed(2);}
+    if(ex){ex.cp=v;saveExtra();}}
+  refreshAll();renderManage();
+  toast('✓ 已改 '+code+'：转股价/触发价本机生效；点「同步到云端」后 fetch 溢价与计数同步采用','ok');
+}
+async function ghHeaders(){return {Authorization:'Bearer '+(localStorage.getItem(LS_TOKEN)||''),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
+async function syncToRepo(){
+  const box=document.getElementById('ghTk'); const tk=(box&&box.value||'').trim();
+  if(!tk)return toast('请先粘贴 GitHub Token（Fine-grained PAT，仅授权本仓库 Contents: Read and write）','err');
+  try{localStorage.setItem(LS_TOKEN,tk)}catch(e){}
+  toast('正在提交清单到 GitHub…','ok');
+  const api='https://api.github.com/repos/'+GH_REPO+'/contents/bonds.json';
+  let sha=null;
+  try{const g=await (await fetch(api+'?ref=main',{headers:await ghHeaders()})).json(); if(g&&g.sha)sha=g.sha;}catch(e){}
+  const body={message:'watchlist updated via page '+new Date().toISOString().slice(0,16),
+    content:btoa(unescape(encodeURIComponent(JSON.stringify(exportCfg(),null,1)))),branch:'main'};
+  if(sha)body.sha=sha;
+  try{
+    const r=await fetch(api,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},await ghHeaders()),body:JSON.stringify(body)});
+    if(r.ok){localStorage.setItem(LS_SYNCED,new Date().toLocaleString('zh-CN'));renderManage();
+      toast('✓ 清单已提交 GitHub。明天 08:30 云端起按新清单抓取；也可到 Actions 手动 Run workflow 立即生效','ok');}
+    else{const e=await r.json().catch(()=>({message:'HTTP '+r.status}));
+      toast('同步失败：'+(e.message||r.status)+'（检查 Token 权限与仓库名）','err');}
+  }catch(err){toast('同步请求失败：'+(err&&err.message||err),'err');}
+}
+function rvcp(code){const rv=REVISE2.find(r=>r[0]===code);return rv?String(rv[1]).replace('(待核)',''):'—';}
+function renderManage(){
+  const el=document.getElementById('manageList'); if(!el)return;
+  const cmap={};EXTRA.forEach(e=>cmap[e.code]=e);
+  el.innerHTML='<h3 style="font-size:14px">监控清单管理（当前 '+CB.length+' 只'+(REPO_LISTED?' · 以仓库 bonds.json 为准':' · 内置快照（未读到 bonds.json）')+'）</h3>'+
+  '<div class="tbl-wrap" style="border:none"><table style="min-width:660px"><thead><tr><th class="l">转债</th><th>代码</th><th>转股价</th><th>下修比例</th><th>来源</th><th></th><th></th></tr></thead><tbody>'+
+  CB.map(r=>{const ex=cmap[r[0]]||{};
+    const src=BUILTIN.includes(r[0])?(REPO_LISTED?'仓库':'内置'):'＋添加';
+    return '<tr><td class="l nm">'+r[1]+'</td><td class="muted">'+r[0]+'</td><td>'+rvcp(r[0])+'</td><td>'+Math.round((ex.trig||TRIGLOCAL[r[0]]||trigOf(r[0]))*100)+'%</td><td class="muted">'+src+'</td>'+
+    '<td><a href="javascript:;" onclick="editBond(\''+r[0]+'\')">改转股价/比例</a></td>'+
+    '<td><a href="javascript:;" style="color:#c22" onclick="rmBond(\''+r[0]+'\')">删除</a></td></tr>';}).join('')+'</tbody></table></div>'+
+  '<div class="row" style="justify-content:flex-start;margin-top:10px"><input id="ghTk" type="password" placeholder="GitHub Token（Fine-grained PAT，仅存本机浏览器）" style="flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px" value="'+(localStorage.getItem(LS_TOKEN)||'')+'">'+
+  '<button class="btn" onclick="syncToRepo()">⇅ 同步清单到云端</button></div>'+
+  '<div class="hint"><b>同步做什么</b>：把当前清单（转股价/比例/到期/赎回价等）提交为仓库里的 bonds.json —— fetch.py 与页面都以它为准：<b>添加的券明天起云端自动抓行情/公告/溢价/计数，删除的券同步停抓</b>。<br><b>Token 申请</b>：GitHub → Settings → Developer settings → Fine-grained personal access tokens → 仓库只勾 cb-workbench，权限 Contents: Read and write（建议设过期时间，可随时吊销）。<span class="muted">'+(localStorage.getItem(LS_SYNCED)?(' 上次同步：'+localStorage.getItem(LS_SYNCED)):' 尚未同步过')+'</span></div>';
 }
 
 /* ================== 初始化 ================== */
@@ -1153,10 +1298,9 @@ async function loadCloud(){
     if(r.ok) applyCloud(await r.json()); else console.warn('data.json 返回 HTTP', r.status);
   }catch(e){console.warn('云端 data.json 未加载（本地文件打开且无法联网时属正常）:', e && e.message);}
 }
-injectExtra();
 refreshAll();
 renderAnn();
-loadCloud();
+bootList().then(()=>loadCloud()).finally(()=>{refreshAll();renderAnn();});
 </script>
 </body>
 </html>
