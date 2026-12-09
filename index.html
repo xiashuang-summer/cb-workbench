@@ -219,7 +219,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 </div>
 
 <footer>
-  可转债跟踪工作台 · 重点监控清单可自助扩充 · 清单 v16：2026-12-09 换入 25 只（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）<br>
+  可转债跟踪工作台 · 重点监控清单可自助扩充 · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）<br>
   数据来源：恒生聚源金融数据库（债券实时行情 / 债券基本资料 / 可转债价值分析 / 转股价格调整 / 债券评级一览），行情 11-27 盘中约 13:41、估值 11-26 收盘；<br>
   修正触发价按聚源核对的条款比例计算（温氏90%、中特/希望2/牧原/帝欧80%、其余85%；15 只新增券默认 85% 待核），部分正股涨跌幅盘中未取到显示 0。点右上角「⟳ 刷新行情」可自动拉取最新价/涨跌幅（东方财富，失败自动切换腾讯通道；勾选「自动60s」可在页面打开期间每分钟自动刷新），也可用「导入数据」粘贴整表更新。本工具仅供研究参考，不构成投资建议。
 </footer>
@@ -387,15 +387,15 @@ $('#nav').addEventListener('click',e=>{
 function strip(){
   const recs=CB.map(rec), _ok=recs.filter(r=>r.price>0), ps=_ok.map(r=>r.price).sort((a,b)=>a-b);
   const med=arr=>{const m=arr.length>>1;return arr.length%2?arr[m]:(arr[m-1]+arr[m])/2};
+  const _sa=statAvg(), _sm=statAmt();
   const items=[
-    ['转债中位数价格',fmt(med(ps)),''],
+    ['平均市价（全价）',_sa.avg==null?'—':fmt(_sa.avg),(_sa.chg==null?'':(_sa.chg>=0?'up':'down'))],
     ['中位数转股溢价率',fmt(med(_ok.map(r=>r.prem)),1)+'%',''],
-    ['中位数双低',fmt(med(_ok.map(dlow)),1),''],
     ['收盘价>130 只数',recs.filter(r=>r.price>130).length+' 只',''],
     ['收盘价<100 只数',recs.filter(r=>r.price<100).length+' 只',''],
     ['今日平均涨幅',pctTxt(_ok.reduce((s,r)=>s+r.chg,0)/(_ok.length||1)), _ok.reduce((s,r)=>s+r.chg,0)>0?'up':'down'],
-    ['成交额合计',fmt(recs.reduce((s,r)=>s+r.amt,0),0)+' 亿',''],
-    ['清单版本','v16 · 25 只（15 待核）','']
+    ['成交额合计'+(_sm.chg==null?'':'（'+pctTxt(_sm.chg)+'）'),fmt(_sm.tot,1)+' 亿',(_sm.chg==null?'':(_sm.chg>=0?'up':'down'))],
+    ['清单版本','v17 · 25 只（15 待核）','']
   ];
   $('#mstrip').innerHTML=items.map(([k,v,c])=>`<span class="muted">${k}<b class="${c}">${v}</b></span>`).join('');
 }
@@ -405,21 +405,57 @@ function kpis(){
   const recs=CB.map(rec);
   const n=recs.length;
   const cnt=t=>recs.filter(r=>r.tags.includes(t)).length;
-  const d=dlowArr=>{const a=[...dlowArr].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
-  const _ok2=recs.filter(r=>r.price>0);const medD=d(_ok2.map(dlow));
+  const sa=statAvg(), sm=statAmt();
   const data=[
     ['可转债总数',n,'只','正常券 '+recs.filter(r=>!r.tags.includes('risk')).length+' 只 · <b style="color:var(--blue);cursor:pointer" onclick="openAddBond()">＋ 添加转债</b>'+(EXTRA.length?('（已添加 '+EXTRA.length+' 只，条款待核对）'):''),''],
-    ['双低中位数',fmt(medD,1),'','<115 视为低估区','k-green'],
-    ['价格中位数',fmt((()=>{const a=_ok2.map(r=>r.price).sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2})()),'','>130：'+recs.filter(r=>r.price>130).length+' 只 / <100：'+recs.filter(r=>r.price<100).length+' 只',''],
+    ['平均市价（全价）',sa.avg==null?'—':fmt(sa.avg),'','<span style="font-size:10.5px">'+chgHtml(sa.chg,'较昨日收盘')+' · 有价 '+sa.n+' 只</span>','k-green'],
+    ['当日成交额总计',fmt(sm.tot,1),'亿','<span style="font-size:10.5px">'+chgHtml(sm.chg,'较昨日')+(YEST.n?(' · 昨日基数 '+YEST.n+' 只'):' · 昨日基数抓取中')+'</span>','k-orange'],
     ['临近强赎',cnt('redeem'),'只','计数中/公告强赎','k-orange'],
     ['重点临期(<1年)',FOCUS.filter(c=>{const r=CB.find(x=>x[0]===c);return r&&r[12]>0&&r[12]<1}).length,'只','重点清单内，注意到期兑付','k-red'],
-    ['风险警示券',cnt('risk'),'只','低评级/违约风险','k-red'],
-    ['今日自选',stars.length,'只','点表格 ★ 加入自选','k-purple']
+    ['风险警示券',cnt('risk'),'只','低评级/违约风险','k-red']
   ];
-  $('#kpis').innerHTML=data.map(([t,v,u,s,c])=>`<div class="kpi ${c||''}"><div class="t">${t}</div><div class="v">${v}<span style="font-size:12px;color:var(--sub)"> ${u}</span></div><div class="s">${s}</div></div>`).join('');
+  $('#kpis').innerHTML=data.map(([t,v,u,s,c])=>`<div class="kpi ${c||''}"><div class="t">${t}</div><div class="v">${v}${u?('<span style="font-size:12px;color:var(--sub)"> '+u+'</span>'):''}</div><div class="s">${s}</div></div>`).join('');
 }
 
 /* ================== 首页提醒卡 ================== */
+/* ===== v17 市场统计：平均市价（全价）/ 当日成交额 + 较昨日 ===== */
+let YEST={amt:null,n:0};
+function statAvg(){
+  const ok=CB.map(rec).filter(r=>r.price>0);
+  if(!ok.length)return{avg:null,chg:null,n:0};
+  const avg=ok.reduce((s,r)=>s+r.price,0)/ok.length;
+  const cy=ok.filter(r=>isFinite(r.chg)&&r.chg!==0&&Math.abs(r.chg)<=30);
+  let chg=null;
+  if(cy.length>=2){
+    const t=cy.reduce((s,r)=>s+r.price,0)/cy.length;
+    const y=cy.reduce((s,r)=>s+r.price/(1+r.chg/100),0)/cy.length;
+    if(y>0)chg=(t/y-1)*100;
+  }
+  return{avg:avg,chg:chg,n:ok.length};
+}
+function statAmt(){
+  const tot=CB.map(rec).reduce((s,r)=>s+(+r.amt||0),0);
+  const chg=(YEST.amt&&YEST.amt>0&&tot>0)?(tot/YEST.amt-1)*100:null;
+  return{tot:tot,chg:chg};
+}
+function chgHtml(v,suf){
+  if(v==null||!isFinite(v))return suf+' <b class="muted">—</b>';
+  return suf+' <b class="'+(v>=0?'up':'down')+'">'+pctTxt(v)+'</b>';
+}
+function yestAmtFetch(){
+  if(!window.fetch)return;
+  const key='cb_yestamt_v1',day=new Date().toISOString().slice(0,10);
+  try{const c=JSON.parse(sessionStorage.getItem(key)||'null');if(c&&c.day===day&&c.amt){YEST={amt:c.amt,n:c.n||0};kpis();return;}}catch(e){}
+  Promise.allSettled(CB.map(r=>fetch('https://push2his.eastmoney.com/api/qt/stock/kline/get?secid='+mktOf(r[0])+r[0]+'&klt=101&fqt=0&lmt=2&end=20500101&fields1=f1,f2,f3&fields2=f51,f56,f57').then(x=>x.json()).then(j=>{const k=(j&&j.data&&j.data.klines)||[];if(k.length<2)throw 0;return +k[k.length-2].split(',')[2];}))).then(rs=>{
+    let tot=0,n=0;
+    rs.forEach(x=>{if(x.status==='fulfilled'&&isFinite(+x.value)&&+x.value>0){tot+=+x.value;n++;}});
+    if(n>=Math.max(3,Math.floor(CB.length*0.5))){
+      YEST={amt:+(tot/1e8).toFixed(2),n:n};
+      try{sessionStorage.setItem(key,JSON.stringify({day:day,amt:YEST.amt,n:n}))}catch(e){}
+      kpis();
+    }
+  }).catch(()=>{});
+}
 function homeAlerts(){
   const recs=CB.map(rec);
   const redeem=recs.filter(r=>r.tags.includes('redeem'));
@@ -960,7 +996,7 @@ function mktOf(code){return code.slice(0,2)==='11'?'1.':'0.'}
 function emFetch(){
   if(!window.fetch) return Promise.reject();
   const secids=CB.map(c=>mktOf(c[0])+c[0]).join(',');
-  const url='https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids='+secids+'&fields=f2,f3,f12';
+  const url='https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids='+secids+'&fields=f2,f3,f6,f12';
   const opt={};
   try{if(window.AbortSignal&&AbortSignal.timeout)opt.signal=AbortSignal.timeout(6000)}catch(e){}
   return fetch(url,opt).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
@@ -969,8 +1005,10 @@ function emFetch(){
     let n=0;
     arr.forEach(o=>{
       const row=CB.find(c=>c[0]===String(o.f12));if(!row)return;
-      const p=+o.f2,g=+o.f3;
-      if(isFinite(p)&&p>0){row[5]=p;if(isFinite(g))row[6]=g;n++}
+      const p=+o.f2,g=+o.f3,amt=+o.f6;
+      if(isFinite(p)&&p>0){row[5]=p;if(isFinite(g))row[6]=g;
+        if(isFinite(amt)&&amt>0)row[13]=+(amt/1e8).toFixed(3);
+        n++}
     });
     if(!n)throw 0;return n;
   });
@@ -986,8 +1024,10 @@ function txFetch(){
       CB.forEach(c=>{
         const v=window['v_'+(c[0].slice(0,2)==='11'?'sh':'sz')+c[0]];
         if(typeof v!=='string')return;
-        const a=v.split('~'),p=parseFloat(a[3]),g=parseFloat(a[32]);
-        if(isFinite(p)&&p>0){c[5]=p;if(isFinite(g))c[6]=g;n++}
+        const a=v.split('~'),p=parseFloat(a[3]),g=parseFloat(a[32]),amt=parseFloat(a[37]);
+        if(isFinite(p)&&p>0){c[5]=p;if(isFinite(g))c[6]=g;
+          if(isFinite(amt)&&amt>0)c[13]=+(amt/1e4).toFixed(3);
+          n++}
       });
       sc.remove();n?res(n):rej();
     };
@@ -1326,6 +1366,7 @@ async function loadCloud(){
 }
 refreshAll();
 renderAnn();
+yestAmtFetch();
 bootList().then(()=>loadCloud()).finally(()=>{refreshAll();renderAnn();});
 </script>
 </body>
