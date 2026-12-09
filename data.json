@@ -1,239 +1,355 @@
 {
- "generated": "2026-12-09 14:25",
- "quote_src": "东方财富",
+ "generated": "2026-12-09 16:03",
+ "quote_src": "腾讯行情(转债+正股)",
  "cb": [
   {
    "code": "110092",
-   "price": 74.938,
-   "chg": -2.37,
+   "price": 74.719,
+   "chg": -2.65,
    "stockChg": -2.72,
    "stockPrice": 1.43,
-   "convStart": "2023-07-12"
+   "convValue": 52.96,
+   "premium": 41.08,
+   "selfcalc": 1,
+   "cpUsed": 2.7,
+   "convStart": "2023-07-12",
+   "expire": "2029-01-06",
+   "ratingCloud": "A-"
   },
   {
    "code": "113691",
-   "price": 115.817,
-   "chg": -0.79,
+   "price": 114.893,
+   "chg": -1.58,
    "stockChg": -0.53,
    "stockPrice": 1.87,
    "convValue": 93.5,
-   "premium": 23.87,
+   "premium": 22.88,
    "selfcalc": 1,
-   "convStart": "2025-05-06"
+   "cpUsed": 2.0,
+   "convStart": "2025-05-06",
+   "expire": "2030-10-28",
+   "ratingCloud": "AA"
   },
   {
    "code": "123114",
-   "price": 117.622,
-   "chg": -0.64,
-   "stockChg": -2.68,
-   "stockPrice": 15.28,
-   "convStart": "2021-11-30"
+   "price": 117.501,
+   "chg": -0.74,
+   "stockChg": -3.18,
+   "stockPrice": 15.2,
+   "convValue": 86.02,
+   "premium": 36.59,
+   "selfcalc": 1,
+   "cpUsed": 17.67,
+   "convStart": "2021-11-30",
+   "expire": "2027-05-25",
+   "ratingCloud": "AA-"
   },
   {
    "code": "118027",
-   "price": 70.427,
-   "chg": -5.34,
-   "stockChg": -12.98,
-   "stockPrice": 2.48,
-   "convStart": "2023-06-02"
+   "price": 70.409,
+   "chg": -5.37,
+   "stockChg": -13.33,
+   "stockPrice": 2.47,
+   "convValue": 46.96,
+   "premium": 49.94,
+   "selfcalc": 1,
+   "cpUsed": 5.26,
+   "convStart": "2023-06-02",
+   "expire": "2028-11-28",
+   "ratingCloud": "CC"
   },
   {
    "code": "127061",
    "price": 84.95,
    "chg": -0.72,
-   "stockChg": -1.77,
-   "stockPrice": 2.77,
-   "convValue": 79.83,
-   "premium": 6.42,
+   "stockChg": -2.13,
+   "stockPrice": 2.76,
+   "convValue": 79.54,
+   "premium": 6.8,
    "selfcalc": 1,
-   "convStart": "2022-10-26"
+   "cpUsed": 3.47,
+   "convStart": "2022-10-26",
+   "expire": "2028-04-20",
+   "ratingCloud": "A"
   },
   {
    "code": "127045",
-   "price": 110.499,
+   "price": 110.501,
    "chg": -0.41,
-   "stockChg": -0.05,
-   "stockPrice": 43.76,
-   "convValue": 101.02,
-   "premium": 9.39,
+   "stockChg": -0.11,
+   "stockPrice": 43.73,
+   "convValue": 100.95,
+   "premium": 9.46,
    "selfcalc": 1,
-   "convStart": "2022-02-21"
+   "cpUsed": 43.32,
+   "convStart": "2022-02-21",
+   "expire": "2027-08-16",
+   "ratingCloud": "AAA"
   },
   {
    "code": "127060",
-   "price": 118.386,
-   "chg": -0.32,
-   "stockChg": -0.31,
-   "stockPrice": 12.85,
-   "convStart": "2022-10-25"
+   "price": 118.35,
+   "chg": -0.35,
+   "stockChg": -0.93,
+   "stockPrice": 12.77,
+   "convValue": 92.54,
+   "premium": 27.9,
+   "selfcalc": 1,
+   "cpUsed": 13.8,
+   "convStart": "2022-10-25",
+   "expire": "2028-04-19",
+   "ratingCloud": "A+"
   },
   {
    "code": "110081",
-   "price": 78.509,
-   "chg": -0.76,
-   "stockChg": 2.15,
-   "stockPrice": 10.46,
-   "convStart": "2022-02-07"
+   "price": 78.373,
+   "chg": -0.93,
+   "stockChg": 1.17,
+   "stockPrice": 10.36,
+   "convValue": 57.56,
+   "premium": 36.17,
+   "selfcalc": 1,
+   "cpUsed": 18.0,
+   "convStart": "2022-02-07",
+   "expire": "2027-07-28",
+   "ratingCloud": "BBB-"
   },
   {
    "code": "113058",
-   "price": 114.599,
-   "chg": -0.35,
-   "stockChg": -0.46,
-   "stockPrice": 4.35,
-   "convValue": 97.1,
-   "premium": 18.02,
+   "price": 114.184,
+   "chg": -0.71,
+   "stockChg": -0.69,
+   "stockPrice": 4.34,
+   "convValue": 96.87,
+   "premium": 17.87,
    "selfcalc": 1,
-   "convStart": "2022-10-10"
+   "cpUsed": 4.48,
+   "convStart": "2022-10-10",
+   "expire": "2028-03-30",
+   "ratingCloud": "AA"
   },
   {
    "code": "123107",
-   "price": 110.39,
-   "chg": 0.11,
-   "stockChg": 0.64,
-   "stockPrice": 17.19,
-   "convValue": 106.84,
-   "premium": 3.33,
+   "price": 110.3,
+   "chg": 0.03,
+   "stockChg": 0.41,
+   "stockPrice": 17.15,
+   "convValue": 106.59,
+   "premium": 3.48,
    "selfcalc": 1,
-   "convStart": "2021-10-08"
+   "cpUsed": 16.09,
+   "convStart": "2021-10-08",
+   "expire": "2027-03-29",
+   "ratingCloud": "AAA"
   },
   {
    "code": "110085",
-   "price": 97.371,
-   "chg": -0.85,
-   "stockChg": -0.44,
-   "stockPrice": 11.31,
-   "convValue": 32.69,
-   "premium": 197.88,
+   "price": 97.001,
+   "chg": -1.23,
+   "stockChg": -0.88,
+   "stockPrice": 11.26,
+   "convValue": 32.54,
+   "premium": 198.07,
    "selfcalc": 1,
-   "convStart": "2022-09-02"
+   "cpUsed": 34.6,
+   "convStart": "2022-09-02",
+   "expire": "2028-02-24",
+   "ratingCloud": "AAA"
   },
   {
    "code": "127056",
-   "price": 110.493,
-   "chg": -1.02,
-   "stockChg": -2.66,
-   "stockPrice": 12.42,
-   "convValue": 90.72,
-   "premium": 21.79,
+   "price": 110.33,
+   "chg": -1.17,
+   "stockChg": -2.82,
+   "stockPrice": 12.4,
+   "convValue": 90.58,
+   "premium": 21.81,
    "selfcalc": 1,
-   "convStart": "2022-09-05"
+   "cpUsed": 13.69,
+   "convStart": "2022-09-05",
+   "expire": "2028-02-25",
+   "ratingCloud": "AAA"
   },
   {
    "code": "127034",
-   "price": 112.828,
-   "chg": -0.76,
-   "stockChg": -1.72,
-   "stockPrice": 7.44,
-   "convStart": "2021-11-11"
+   "price": 112.709,
+   "chg": -0.87,
+   "stockChg": -1.98,
+   "stockPrice": 7.42,
+   "convValue": 92.75,
+   "premium": 21.52,
+   "selfcalc": 1,
+   "cpUsed": 8.0,
+   "convStart": "2021-11-11",
+   "expire": "2027-04-30",
+   "ratingCloud": "AA-"
   },
   {
    "code": "127046",
-   "price": 118.002,
-   "chg": 0.05,
-   "stockChg": 1.35,
-   "stockPrice": 19.51,
-   "convStart": "2022-04-12"
+   "price": 117.88,
+   "chg": -0.05,
+   "stockChg": 1.09,
+   "stockPrice": 19.46,
+   "convValue": 95.72,
+   "premium": 23.15,
+   "selfcalc": 1,
+   "cpUsed": 20.33,
+   "convStart": "2022-04-12",
+   "expire": "2027-09-29",
+   "ratingCloud": "AA"
   },
   {
    "code": "118034",
-   "price": 104.581,
-   "chg": -0.69,
+   "price": 103.96,
+   "chg": -1.28,
    "stockChg": 0.54,
    "stockPrice": 3.69,
-   "convStart": "2023-10-26"
+   "convValue": 85.02,
+   "premium": 22.27,
+   "selfcalc": 1,
+   "cpUsed": 4.34,
+   "convStart": "2023-10-26",
+   "expire": "2029-04-20"
   },
   {
    "code": "118031",
-   "price": 96.835,
-   "chg": -0.44,
-   "stockChg": -1.92,
-   "stockPrice": 8.18,
-   "convStart": "2023-08-17"
+   "price": 96.558,
+   "chg": -0.73,
+   "stockChg": -2.28,
+   "stockPrice": 8.15,
+   "convValue": 50.94,
+   "premium": 89.56,
+   "selfcalc": 1,
+   "cpUsed": 16.0,
+   "convStart": "2023-08-17",
+   "expire": "2029-02-13",
+   "ratingCloud": "AA"
   },
   {
    "code": "127047",
-   "price": 117.583,
-   "chg": -1.2,
-   "stockChg": -1.54,
-   "stockPrice": 5.13,
-   "convValue": 100.59,
-   "premium": 16.9,
+   "price": 117.783,
+   "chg": -1.04,
+   "stockChg": -0.58,
+   "stockPrice": 5.18,
+   "convValue": 101.57,
+   "premium": 15.96,
    "selfcalc": 1,
-   "convStart": "2022-04-29"
+   "cpUsed": 5.1,
+   "convStart": "2022-04-29",
+   "expire": "2027-10-25",
+   "ratingCloud": "BBB+"
   },
   {
    "code": "127050",
-   "price": 125.449,
-   "chg": 0.43,
-   "stockChg": 0.72,
-   "stockPrice": 14.05,
-   "convValue": 105.48,
-   "premium": 18.93,
+   "price": 125.132,
+   "chg": 0.17,
+   "stockChg": -0.36,
+   "stockPrice": 13.9,
+   "convValue": 104.35,
+   "premium": 19.91,
    "selfcalc": 1,
-   "convStart": "2022-05-17"
+   "cpUsed": 13.32,
+   "convStart": "2022-05-17",
+   "expire": "2027-11-11",
+   "ratingCloud": "AA"
   },
   {
    "code": "123091",
-   "price": 110.84,
+   "price": 110.832,
    "chg": -0.02,
-   "stockChg": -1.46,
-   "stockPrice": 13.5,
-   "convStart": "2021-06-29"
+   "stockChg": -1.97,
+   "stockPrice": 13.43,
+   "convValue": 90.8,
+   "premium": 22.06,
+   "selfcalc": 1,
+   "cpUsed": 14.79,
+   "convStart": "2021-06-29",
+   "expire": "2026-12-23",
+   "ratingCloud": "AA"
   },
   {
    "code": "127049",
-   "price": 102.673,
-   "chg": -0.24,
-   "stockChg": -0.87,
-   "stockPrice": 6.86,
-   "convValue": 67.72,
-   "premium": 51.61,
+   "price": 102.79,
+   "chg": -0.13,
+   "stockChg": -1.3,
+   "stockPrice": 6.83,
+   "convValue": 67.42,
+   "premium": 52.45,
    "selfcalc": 1,
-   "convStart": "2022-05-09"
+   "cpUsed": 10.13,
+   "convStart": "2022-05-09",
+   "expire": "2027-11-02",
+   "ratingCloud": "AAA"
   },
   {
    "code": "123104",
-   "price": 119.7,
-   "chg": 0.02,
-   "stockChg": -1.3,
-   "stockPrice": 6.08,
-   "convStart": "2021-09-22"
+   "price": 119.844,
+   "chg": 0.14,
+   "stockChg": -2.11,
+   "stockPrice": 6.03,
+   "convValue": 85.9,
+   "premium": 39.52,
+   "selfcalc": 1,
+   "cpUsed": 7.02,
+   "convStart": "2021-09-22",
+   "expire": "2027-03-16",
+   "ratingCloud": "AA"
   },
   {
    "code": "127040",
-   "price": 111.708,
-   "chg": -0.88,
-   "stockChg": -1.33,
-   "stockPrice": 7.41,
-   "convValue": 103.64,
-   "premium": 7.79,
+   "price": 111.558,
+   "chg": -1.01,
+   "stockChg": -1.73,
+   "stockPrice": 7.38,
+   "convValue": 103.22,
+   "premium": 8.08,
    "selfcalc": 1,
-   "convStart": "2022-01-13"
+   "cpUsed": 7.15,
+   "convStart": "2022-01-13",
+   "expire": "2027-07-07",
+   "ratingCloud": "AA+"
   },
   {
    "code": "110095",
-   "price": 99.24,
-   "chg": -1.09,
+   "price": 99.087,
+   "chg": -1.24,
    "stockChg": -1.88,
    "stockPrice": 3.14,
-   "convStart": "2024-02-19"
+   "convValue": 78.11,
+   "premium": 26.86,
+   "selfcalc": 1,
+   "cpUsed": 4.02,
+   "convStart": "2024-02-19",
+   "expire": "2029-08-08",
+   "ratingCloud": "AA-"
   },
   {
    "code": "128142",
-   "price": 109.971,
-   "chg": -0.23,
-   "stockChg": -1.52,
-   "stockPrice": 18.81,
-   "convStart": "2021-06-24"
+   "price": 109.942,
+   "chg": -0.26,
+   "stockChg": -1.62,
+   "stockPrice": 18.79,
+   "convValue": 107.37,
+   "premium": 2.39,
+   "selfcalc": 1,
+   "cpUsed": 17.5,
+   "convStart": "2021-06-24",
+   "expire": "2026-12-18",
+   "ratingCloud": "AA"
   },
   {
    "code": "127031",
-   "price": 112.501,
+   "price": 112.49,
    "chg": -0.71,
-   "stockChg": -0.33,
-   "stockPrice": 14.98,
-   "convStart": "2021-10-08"
+   "stockChg": -1.46,
+   "stockPrice": 14.81,
+   "convValue": 88.21,
+   "premium": 27.53,
+   "selfcalc": 1,
+   "cpUsed": 16.79,
+   "convStart": "2021-10-08",
+   "expire": "2027-03-25",
+   "ratingCloud": "AA"
   }
  ],
  "stk": {
@@ -248,63 +364,63 @@
    "bond": "和邦转债"
   },
   "300775": {
-   "p": 15.28,
-   "chg": -2.68,
+   "p": 15.2,
+   "chg": -3.18,
    "bond": "三角转债"
   },
   "688066": {
-   "p": 2.48,
-   "chg": -12.98,
+   "p": 2.47,
+   "chg": -13.33,
    "bond": "宏图转债"
   },
   "000723": {
-   "p": 2.77,
-   "chg": -1.77,
+   "p": 2.76,
+   "chg": -2.13,
    "bond": "美锦转债"
   },
   "002714": {
-   "p": 43.76,
-   "chg": -0.05,
+   "p": 43.73,
+   "chg": -0.11,
    "bond": "牧原转债"
   },
   "002982": {
-   "p": 12.85,
-   "chg": -0.31,
+   "p": 12.77,
+   "chg": -0.93,
    "bond": "湘佳转债"
   },
   "600745": {
-   "p": 10.46,
-   "chg": 2.15,
+   "p": 10.36,
+   "chg": 1.17,
    "bond": "闻泰转债"
   },
   "601686": {
-   "p": 4.35,
-   "chg": -0.46,
+   "p": 4.34,
+   "chg": -0.69,
    "bond": "友发转债"
   },
   "300498": {
-   "p": 17.19,
-   "chg": 0.64,
+   "p": 17.15,
+   "chg": 0.41,
    "bond": "温氏转债"
   },
   "600438": {
-   "p": 11.31,
-   "chg": -0.44,
+   "p": 11.26,
+   "chg": -0.88,
    "bond": "通22转债"
   },
   "000708": {
-   "p": 12.42,
-   "chg": -2.66,
+   "p": 12.4,
+   "chg": -2.82,
    "bond": "中特转债"
   },
   "002887": {
-   "p": 7.44,
-   "chg": -1.72,
+   "p": 7.42,
+   "chg": -1.98,
    "bond": "绿茵转债"
   },
   "002568": {
-   "p": 19.51,
-   "chg": 1.35,
+   "p": 19.46,
+   "chg": 1.09,
    "bond": "百润转债"
   },
   "688223": {
@@ -313,38 +429,38 @@
    "bond": "晶能转债"
   },
   "688599": {
-   "p": 8.18,
-   "chg": -1.92,
+   "p": 8.15,
+   "chg": -2.28,
    "bond": "天23转债"
   },
   "002798": {
-   "p": 5.13,
-   "chg": -1.54,
+   "p": 5.18,
+   "chg": -0.58,
    "bond": "帝欧转债"
   },
   "002984": {
-   "p": 14.05,
-   "chg": 0.72,
+   "p": 13.9,
+   "chg": -0.36,
    "bond": "麒麟转债"
   },
   "300196": {
-   "p": 13.5,
-   "chg": -1.46,
+   "p": 13.43,
+   "chg": -1.97,
    "bond": "长海转债"
   },
   "000876": {
-   "p": 6.86,
-   "chg": -0.87,
+   "p": 6.83,
+   "chg": -1.3,
    "bond": "希望转2"
   },
   "300253": {
-   "p": 6.08,
-   "chg": -1.3,
+   "p": 6.03,
+   "chg": -2.11,
    "bond": "卫宁转债"
   },
   "002091": {
-   "p": 7.41,
-   "chg": -1.33,
+   "p": 7.38,
+   "chg": -1.73,
    "bond": "国泰转债"
   },
   "600481": {
@@ -353,13 +469,13 @@
    "bond": "双良转债"
   },
   "002946": {
-   "p": 18.81,
-   "chg": -1.52,
+   "p": 18.79,
+   "chg": -1.62,
    "bond": "新乳转债"
   },
   "000902": {
-   "p": 14.98,
-   "chg": -0.33,
+   "p": 14.81,
+   "chg": -1.46,
    "bond": "洋丰转债"
   }
  },
@@ -385,7 +501,7 @@
   {
    "code": "110092",
    "bond": "三房转债",
-   "stock": "",
+   "stock": "*ST三房",
    "title": "*ST三房:江苏三房巷聚材股份有限公司关于向下修正“三房转债”转股价格暨转股停复牌的公告",
    "date": "2026-12-01",
    "type": "下修",
@@ -403,7 +519,7 @@
   {
    "code": "118027",
    "bond": "宏图转债",
-   "stock": "",
+   "stock": "*ST航图",
    "title": "*ST航图:关于向下修正“宏图转债”转股价格暨转股停牌的公告",
    "date": "2026-11-28",
    "type": "下修",
@@ -412,7 +528,7 @@
   {
    "code": "110081",
    "bond": "闻泰转债",
-   "stock": "闻泰科技",
+   "stock": "*ST闻泰",
    "title": "*ST闻泰:关于向下修正“闻泰转债”转股价格暨转股停复牌的公告",
    "date": "2026-11-27",
    "type": "下修",
@@ -430,7 +546,7 @@
   {
    "code": "118027",
    "bond": "宏图转债",
-   "stock": "",
+   "stock": "*ST航图",
    "title": "*ST航图:关于“宏图转债”付息的公告",
    "date": "2026-11-26",
    "type": "兑付",
@@ -440,5 +556,74 @@
  "event_base": "2026-11-27",
  "pending": {},
  "revise_count": {},
- "last_revise": {}
+ "last_revise": {},
+ "cp_drift": {},
+ "pending_hints": {
+  "110095": {
+   "bond": "双良转债",
+   "date": "2026-12-08",
+   "title": "双良节能:双良节能系统股份有限公司关于不向下修正“双良转债”转股价格的公告",
+   "cp_guess": null,
+   "url": "https://data.eastmoney.com/notices/detail/110095/AN202612071832454360.html"
+  },
+  "127061": {
+   "bond": "美锦转债",
+   "date": "2026-12-04",
+   "title": "美锦能源:关于美锦转债预计触发转股价格向下修正条件的提示性公告",
+   "cp_guess": null,
+   "url": "https://data.eastmoney.com/notices/detail/127061/AN202612031832344171.html"
+  },
+  "110092": {
+   "bond": "三房转债",
+   "date": "2026-12-01",
+   "title": "*ST三房:江苏三房巷聚材股份有限公司关于向下修正“三房转债”转股价格暨转股停复牌的公告",
+   "cp_guess": null,
+   "url": "https://data.eastmoney.com/notices/detail/110092/AN202611301832219357.html"
+  },
+  "118027": {
+   "bond": "宏图转债",
+   "date": "2026-11-28",
+   "title": "*ST航图:关于向下修正“宏图转债”转股价格暨转股停牌的公告",
+   "cp_guess": null,
+   "url": "https://data.eastmoney.com/notices/detail/118027/AN202611271832116071.html"
+  },
+  "110081": {
+   "bond": "闻泰转债",
+   "date": "2026-11-27",
+   "title": "*ST闻泰:关于向下修正“闻泰转债”转股价格暨转股停复牌的公告",
+   "cp_guess": null,
+   "url": "https://data.eastmoney.com/notices/detail/110081/AN202611261832076134.html"
+  },
+  "118031": {
+   "bond": "天23转债",
+   "date": "2026-11-27",
+   "title": "天合光能:天合光能股份有限公司关于不向下修正“天23转债”转股价格的公告",
+   "cp_guess": null,
+   "url": "https://data.eastmoney.com/notices/detail/118031/AN202611261832071808.html"
+  }
+ },
+ "terms_fields": {
+  "BOND_EXPIRE": "6",
+  "BOND_START_DATE": "2021-07-30 00:00:00",
+  "CASHFLOW_DATE": "2027-07-28 00:00:00",
+  "CEASE_DATE": "2027-07-27 00:00:00",
+  "DELIST_DATE": "None",
+  "EXECUTE_END_DATE": "2025-06-03 00:00:00",
+  "EXECUTE_START_DATEHS": "2025-05-27 00:00:00",
+  "EXECUTE_START_DATESH": "None",
+  "EXPIRE_DATE": "2027-07-28 00:00:00",
+  "IB_END_DATE": "2027-07-27 00:00:00",
+  "IB_START_DATE": "2026-07-28 00:00:00",
+  "LISTING_DATE": "2021-08-20 00:00:00",
+  "NOTICE_DATE_HS": "2025-05-20 00:00:00",
+  "NOTICE_DATE_SH": "None",
+  "PUBLIC_START_DATE": "2021-07-28 00:00:00",
+  "PUBLIC_START_DATE_HOURS": "2021-07-28 15:00:00",
+  "RATING": "BBB-",
+  "RECORD_DATE_SH": "None",
+  "SECURITY_START_DATE": "2021-07-27 00:00:00",
+  "TRANSFER_END_DATE": "2027-07-27 00:00:00",
+  "TRANSFER_START_DATE": "2022-02-07 00:00:00",
+  "VALUE_DATE": "2021-07-28 00:00:00"
+ }
 }
