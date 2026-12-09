@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-可转债工作台 · 每日抓取脚本 v12（GitHub Actions 每个交易日约 08:30 北京时间运行）
-1) 东方财富 ulist 接口 → 14 只转债 + 14 只正股 的最新价/涨跌幅（失败自动切腾讯行情）
-2) 东方财富公告接口 → 14 只正股近 14 天的 赎回/下修/回售/评级/兑付 等公告
+可转债工作台 · 每日抓取脚本 v13（GitHub Actions 每个交易日约 08:30 北京时间运行）
+1) 东方财富 ulist 接口 → 清单转债 + 正股 的最新价/涨跌幅/成交额（失败自动切腾讯行情）
+2) 东方财富公告接口 → 正股+转债 近 14 天的 赎回/下修/回售/评级/兑付 等公告
 3) 转股价值/溢价率一律自算：转股价(条款快照 CP_SNAPSHOT) × 正股价 → 转股价值 → 溢价率；算不出就不写（页面保留快照值）
 5) v3.5：腾讯备用通道同步抓正股价；自算结果带 selfcalc 标记；彻底移除数据中心溢价脏字段回退（"溢价100%"污染源头）
 4) v3 新增：data.json 写入每只正股最新价 stockPrice 与 stk 表 → 页面「正股价」列每日自动更新
@@ -34,6 +34,23 @@ v12 新增（v19.1 包）：条款自动解析，用户不用手抄
   16) ratingCloud 债项评级：东财 RATING → 页面只补「待核/空白」，已按聚源核对的评级不覆盖（显示带「云」角标）
   17) issueSize 发行规模：REMAIN_SIZE 为空的券用 ISSUE_SIZE 兜底（口径为发行量，未扣已转股，页面标「发」）
   18) terms_fields：把东财行里含 DATE/RATING 的字段名与样本值写进 data.json，接口改名时可立刻定位
+v13 新增（v19.7 包）：行情与正股代码解耦 + 成交额 + 下一付息日
+  19) ★修根因★ 正股代码为空的券不再被整只剔除。v12 的 load_bonds_cfg 用 `if code and sc` 过滤，
+      bonds.json 里缺正股代码的券（三房/三角/宏图/绿茵/晶能/长海/新乳）根本没进 BONDS，
+      云端一行数据都不产出 → 页面「待核·无行情」的真因。现在：只要 code 就进清单，
+      转债行情（价/涨跌幅/成交额）照抓；只有依赖正股的三件事降级跳过：
+        · 公告检索（改用转债单代码，仍能抓转债自身公告）
+        · K线下修/强赎计数（没有正股收盘价可数）
+        · 溢价自算（没有正股价 → 不写 selfcalc，页面保留快照值，不编数）
+      缺失正股代码的券会在日志里逐只列出，方便回页面「🔍 补全缺失条款」或发助手用聚源补
+  20) amount 成交额：ulist 的 f6（元）/ 腾讯的 a[37]（万元）统一归一为亿元写 cb[].amount
+      → 页面「成交额」列不再显示 0.00，首页成交额合计也更接近真实
+  21) np 下一付息日：直接用 em_premium 已经拉到的 RPT_BOND_CB_LIST 行解析（不额外请求），
+      多候选字段 + 关键字模糊兜底，规整为「今天之后最近一个付息日」，最后一年与到期合并的用到期日
+      → 写 cb[].np（YYYY-MM-DD）；页面取值优先级 聚源核 > 本字段(云) > 规则推算(推)，
+        两者不一致时页面标 ⚠云 供人工复核。抓不到就整个字段不写，绝不编数
+  22) np_fields / np_field 探针：把东财行里含 PAY/INTEREST/COUPON/DIVIDEND 的字段名+样本值
+      与实际命中的字段名写进 data.json，接口改名时可立刻定位（同 v12 的 terms_fields 思路）
 输出 data.json，页面打开时自动加载。
 """
 import io, re, json, time, datetime, requests
@@ -76,10 +93,12 @@ PENDING = {}
 # v6 下修条款（聚源 2026-12-01 逐只核对）：修正触发比例（未列出者 85%）；计数机制全部 15/30
 TRIG_RATIO = {"127056": 0.80, "127049": 0.80, "127045": 0.80, "127047": 0.80, "123107": 0.90}
 
+NOSC = []   # v13：正股代码缺失的券（只抓转债行情，公告/计数/自算溢价降级跳过），main 结束时打印
 
 def load_bonds_cfg():
-    """v9：监控清单以仓库 bonds.json 为准（页面自助增删+同步维护）；读不到/为空则用内置快照"""
-    global BONDS, CP_SNAPSHOT, TRIG_RATIO
+    """v9：监控清单以仓库 bonds.json 为准（页面自助增删+同步维护）；读不到/为空则用内置快照
+       v13：过滤条件由 `code and sc` 改为 `code` —— 缺正股代码不再整只剔除，改为只跳过依赖正股的环节"""
+    global BONDS, CP_SNAPSHOT, TRIG_RATIO, NOSC
     try:
         with io.open("bonds.json", encoding="utf-8") as fh: cfg = json.load(fh)
     except FileNotFoundError:
@@ -88,13 +107,16 @@ def load_bonds_cfg():
         print("bonds.json parse fail: %s -> 内置清单" % e); return
     bs = cfg.get("bonds") or []
     nb = [(str(b.get("code")), b.get("name") or "", str(b.get("sc") or ""), b.get("sn") or "")
-          for b in bs if b.get("code") and b.get("sc")]
+          for b in bs if b.get("code")]
     if not nb:
         print("bonds.json empty -> 内置清单"); return
     BONDS = nb
     CP_SNAPSHOT = {str(b["code"]): float(b["cp"]) for b in bs if b.get("cp")}
     TRIG_RATIO = {str(b["code"]): float(b["trig"]) for b in bs if b.get("trig")}
-    print("bonds.json loaded: %d 只" % len(BONDS))
+    NOSC = [b[0] for b in nb if not b[2]]
+    print("bonds.json loaded: %d 只（其中正股代码缺失 %d 只）" % (len(BONDS), len(NOSC)))
+    if NOSC:
+        print("⚠ 缺正股代码，本轮仅抓转债行情（公告/溢价/计数跳过）：%s" % " ".join(NOSC))
 
 load_bonds_cfg()
 REVISE_REQ, REVISE_WIN = 15, 30
@@ -118,8 +140,9 @@ def b_secid(code):  return ("1." if code.startswith(("11", "13")) else "0.") + c
 def s_secid(code):  return ("1." if code[0] == "6" else "0.") + code
 
 def em_quotes():
-    ids = ",".join([b_secid(b[0]) for b in BONDS] + [s_secid(b[2]) for b in BONDS])
-    url = "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&fields=f2,f3,f12&secids=" + ids
+    """v13：secids = 全部转债 + 有正股代码的正股；fields 增加 f6（成交额，单位元）"""
+    ids = [b_secid(b[0]) for b in BONDS] + [s_secid(b[2]) for b in BONDS if b[2]]
+    url = "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&fields=f2,f3,f6,f12&secids=" + ",".join(ids)
     j = requests.get(url, headers=UA, timeout=15).json()
     diff = (j.get("data") or {}).get("diff") or []
     if isinstance(diff, dict): diff = list(diff.values())
@@ -129,19 +152,29 @@ def em_quotes():
             p, g = float(o["f2"]), float(o["f3"])
         except (TypeError, ValueError, KeyError):
             continue
-        out[str(o["f12"])] = {"p": p, "chg": g}
+        amt = None   # v13：成交额 元 → 亿元
+        try:
+            a = float(o.get("f6"))
+            if a > 0: amt = round(a / 1e8, 4)
+        except (TypeError, ValueError):
+            pass
+        out[str(o["f12"])] = {"p": p, "chg": g, "amt": amt}
     if not out: raise RuntimeError("em empty")
     return out
 
 def tx_quotes():
     qs = ",".join([("sh" if b[0].startswith("11") else "sz") + b[0] for b in BONDS] +
-                  [("sh" if b[2][0] == "6" else "sz") + b[2] for b in BONDS])
+                  [("sh" if b[2][0] == "6" else "sz") + b[2] for b in BONDS if b[2]])   # v13：跳过空正股代码
     r = requests.get("https://qt.gtimg.cn/q=" + qs, headers=UA, timeout=15)
     r.encoding = "gbk"
     out = {}
     for m in re.finditer(r'v_(?:sh|sz)(\d{6})="([^"]*)"', r.text):
         a = m.group(2).split("~")
-        try: out[m.group(1)] = {"p": float(a[3]), "chg": float(a[32])}
+        try:
+            rec = {"p": float(a[3]), "chg": float(a[32]), "amt": None}
+            amt = float(a[37]) if len(a) > 37 else 0.0        # v13：腾讯成交额单位=万元 → 亿元
+            if amt > 0: rec["amt"] = round(amt / 1e4, 4)
+            out[m.group(1)] = rec
         except (ValueError, IndexError): pass
     if not out: raise RuntimeError("tx empty")
     return out
@@ -173,6 +206,66 @@ def em_kline_below(secid, trig, trig130=None):
 DATE_RE = re.compile(r"^20\d{2}-\d{2}-\d{2}")
 RATE_RE = re.compile(r"^[A-C]{1,3}[+-]?$")
 TERMS_PROBE = {}   # v12：把东财行里所有含 DATE/RATING 的字段名+样本值记进 data.json，字段改名时一眼可见
+NP_PROBE = {}      # v13：把东财行里含 PAY/INTEREST/COUPON/DIVIDEND 的字段名+样本值记进 data.json
+NP_HITS = set()    # v13：本轮实际用来取到付息日的字段名
+NP_SUSPECT = {}    # v13：字段有值但与到期日同月同日对不上 → 判为可疑（如 PAY_DAY 实为缴款日），不写入、只记进 data.json
+# v13 下一付息日候选字段（东财各版本报表字段名不统一，逐个试；值必须形如 YYYY-MM-DD 才采纳）
+NP_DATE_KEYS = ("NEXT_INTEREST_DATE", "NEXT_PAY_DATE", "INTEREST_PAY_DATE", "PAY_DATE",
+                "PAY_DAY", "INTEREST_DATE", "ASSIGN_DATE", "NEXT_DIVIDEND_DATE",
+                "INT_PAY_DATE", "PLAN_PAY_DATE", "PAY_INTEREST_DATE")
+NP_FUZZY = re.compile(r"PAY|INTEREST|INTENREST|INTEN|COUPON|DIVIDEND|ASSIGN")
+
+def next_payday(val, expire=None, today=None):
+    """v13：把东财给的付息日规整为「今天之后最近一个」。
+       · 东财部分字段给的是本年度付息日（可能已过）→ 按同月同日逐年向后滚动
+       · 滚动结果超过到期日 → 用到期日（最后一年付息与到期赎回合并支付，与聚源口径一致）
+       · 无法解析 / 无未来付息日 → None（不编数）"""
+    m = str(val or "")[:10]
+    if not DATE_RE.match(m): return None
+    today = today or datetime.datetime.now(TZ).date()
+    mmdd, y = m[5:], int(m[:4])
+    if expire and not DATE_RE.match(str(expire)[:10]): expire = None
+    exp = str(expire)[:10] if expire else None
+    for k in range(y - 10, y + 2):
+        cand = "%04d-%s" % (k, mmdd)
+        try:
+            d = datetime.date.fromisoformat(cand)      # 挡掉 02-30 这类非法日期
+        except ValueError:
+            continue
+        if d >= today:
+            if exp and cand > exp:
+                return exp if exp >= today.isoformat() else None
+            return cand
+    return None
+
+def _d(s):  return datetime.date.fromisoformat(s)
+
+def pick_np(row, expire):
+    """v13：从 RPT_BOND_CB_LIST 行里取下一付息日 → (日期 or None, 命中字段名)
+       防脏字段：可转债合同付息日＝起息日每年对应日，而到期日＝起息日＋整年，
+       所以「付息日与到期日必然同月同日」（已用清单内 11 只聚源已核券回测 11/11 一致）。
+       东财 PAY_DAY 一类字段存在「缴款日」歧义，故：解析出的日期必须与「到期日同月同日」基准
+       相差 ≤3 天（容忍节假日顺延）才采纳；对不上只记入 np_suspect 供人工核对，不写 data.json。"""
+    ref = next_payday(expire, expire) if expire else None     # 基准：到期日同月同日滚动到今日之后
+    cands = []
+    for k in NP_DATE_KEYS:
+        v = row.get(k)
+        if v not in (None, "", "--"): cands.append((k, str(v)))
+    for k, v in row.items():                                   # 模糊兜底：字段名含付息语义 + 值是日期
+        if k in dict(cands) or not isinstance(v, str): continue
+        if not DATE_RE.match(v[:10]): continue
+        if not NP_FUZZY.search(k.upper()): continue
+        cands.append((k, v))
+    for k, v in cands:
+        got = next_payday(v, expire)
+        if not got: continue
+        if ref is None:
+            return got, k + "(无到期日校验)"                    # 清单没到期日时只能按字段采信，字段名会带标记
+        if abs((_d(got) - _d(ref)).days) <= 3:
+            return got, k
+        NP_SUSPECT.setdefault(str(row.get("SECURITY_CODE", "")), []).append(
+            {"field": k, "raw": str(v)[:22], "rolled": got, "ref": ref})
+    return None, ""
 
 def parse_terms(row):
     """v12 条款解析：到期日 + 债项评级。字段名多候选，再用关键字模糊兜底（东财报表字段偶有改名）
@@ -245,12 +338,18 @@ def em_premium():
         if pr is not None and not (-90 <= pr <= 500): pr = None   # 明显异常值丢弃
         if bp is not None and not (-90 <= bp <= 900): bp = None
         ex, rt = parse_terms(row)                                # v12：到期日 / 评级（补 bonds.json 缺项）
+        npx, npk = pick_np(row, ex)                              # v13：下一付息日（复用同一行，不额外请求）
+        if npk: NP_HITS.add(npk)
         if not TERMS_PROBE and row:
             TERMS_PROBE.update({k: str(v)[:22] for k, v in sorted(row.items())
                                 if re.search(r"DATE|RATING|EXPIRE|MATUR", k)})
-        if code and (cp is not None or cv is not None or pr is not None or bp is not None or cs is not None or rs is not None or ex or rt):
+        if not NP_PROBE and row:                                 # v13：付息日字段探针
+            NP_PROBE.update({k: str(v)[:22] for k, v in sorted(row.items())
+                             if NP_FUZZY.search(k.upper())})
+        if code and (cp is not None or cv is not None or pr is not None or bp is not None or cs is not None
+                     or rs is not None or ex or rt or npx):
             out[code] = {"convPrice": cp, "convValue": cv, "premium": pr, "bp": bp, "convStart": cs,
-                         "remainSize": rs, "issueSize": ish, "expire": ex, "rating": rt}
+                         "remainSize": rs, "issueSize": ish, "expire": ex, "rating": rt, "np": npx}
     return out
 
 def em_ann():
@@ -258,10 +357,11 @@ def em_ann():
     today = datetime.datetime.now(TZ).date()
     for bcode, bname, scode, sname in BONDS:
         try:
+            lst = ",".join([x for x in (scode, bcode) if x])   # v13：无正股代码时只用转债代码，不再拼出 ",110092"
             j = requests.get("https://np-anotice-stock.eastmoney.com/api/security/ann",
                              params={"sr": "-1", "page_size": "50", "page_index": "1",
                                      "ann_type": "A", "client_source": "web",
-                                     "stock_list": scode + "," + bcode,   # v4 双代码
+                                     "stock_list": lst,         # v4 双代码
                                      "f_node": "0", "s_node": "0"},
                              headers=UA, timeout=15).json()
             items = (j.get("data") or {}).get("list") or []
@@ -387,8 +487,10 @@ def main():
     for bcode, bname, scode, sname in BONDS:
         row = {"code": bcode}
         q = quotes.get(bcode)
-        if q: row["price"], row["chg"] = q["p"], q["chg"]
-        sq = quotes.get(scode)
+        if q:
+            row["price"], row["chg"] = q["p"], q["chg"]
+            if q.get("amt"): row["amount"] = q["amt"]              # v13：成交额(亿)→页面「成交额」列
+        sq = quotes.get(scode) if scode else None                  # v13：无正股代码不查正股行情
         if sq:
             row["stockChg"] = sq["chg"]
             if sq["p"] > 0:
@@ -426,11 +528,12 @@ def main():
         if p.get("issueSize"): row["issueSize"] = p["issueSize"]  # v12b：发行规模兜底（页面标「发」）
         if p.get("expire"): row["expire"] = p["expire"]                  # v12：到期日→页面剩余天数/临期排序
         if p.get("rating"): row["ratingCloud"] = p["rating"]             # v12：东财债项评级→只补清单空位
+        if p.get("np"): row["np"] = p["np"]                              # v13：下一付息日→页面（标「云」，聚源核优先）
         cb.append(row)
 
     revise_count = {}   # v9：下修计数进度（单只失败不影响整体；v8 起附带 over=强赎计数天数）
     for bcode, bname, scode, sname in BONDS:
-        if bcode in trigs:
+        if bcode in trigs and scode:            # v13：缺正股代码无法计数，跳过（不是失败）
             rc = em_kline_below(s_secid(scode), trigs[bcode], trigs130.get(bcode))
             if rc: revise_count[bcode] = rc
         time.sleep(0.15)
@@ -439,10 +542,16 @@ def main():
             "event_base": "2026-11-27", "pending": PENDING,
             "revise_count": revise_count, "last_revise": last_rev,
             "cp_drift": DRIFT, "pending_hints": pending_hints(ann),
-            "terms_fields": TERMS_PROBE}
+            "terms_fields": TERMS_PROBE,
+            "np_fields": NP_PROBE, "np_field": sorted(NP_HITS), "np_suspect": NP_SUSPECT, "nosc": NOSC}   # v13 探针
     json.dump(data, io.open("data.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
-    print("OK v9 src=%s quotes=%d/26 prem=%d stk=%d ann=%d rc=%d lr=%d" % (src, len(quotes), len(prem), len(stk), len(ann), len(revise_count), len(last_rev)))
+    n_amt = sum(1 for r in cb if r.get("amount"))
+    n_np = sum(1 for r in cb if r.get("np"))
+    print("OK v13 src=%s quotes=%d cb=%d(amt %d) prem=%d np=%d stk=%d ann=%d rc=%d lr=%d nosc=%d%s"
+          % (src, len(quotes), len(cb), n_amt, len(prem), n_np, len(stk), len(ann),
+             len(revise_count), len(last_rev), len(NOSC),
+             (" np_field=" + ",".join(sorted(NP_HITS))) if NP_HITS else " np_field=未命中(看 np_fields)"))
 
 if __name__ == "__main__":
     main()

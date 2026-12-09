@@ -195,7 +195,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 <div id="redeemAnn"></div>
 </div></div>
 
-<div class="view" id="v-mature"><div class="evnote"></div><div class="card"><h3>临期转债监测（重点监控清单 · 按剩余天数排序）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的转债（市场总览「＋ 添加转债」可扩充）。「剩余(天)」= 今天 → 到期日的动态倒数，每天打开自动重算；底色分级：红 ≤90 天、橙 ≤180 天、浅红 <1 年。最后交易日通常早于到期日 2~4 个交易日，以赎回/兑付公告为准（本页面下方新增「临期相关公告」卡片，云端每日自动筛查）。「剩余规模」抓到东财当日剩余存量时显示并标注「云」，抓不到保留 11-26 聚源快照——注意转股会导致存量持续减少。「纯债溢价」为盘后估值（各家算法不同），东财口径抓到才更新，抓不到保留聚源快照；精确值以 iFinD 为准。到期赎回价：条款已核 10 只已录入（如国泰 108 / 帝欧 115，含末利口径）；15 只新增券到期日/赎回价待聚源核对后自动进入本表。<br>「剩余规模」取值优先级：<b>云</b>＝东财当日剩余存量 → 无标注＝聚源 11-26 快照 → <b>发</b>＝东财发行规模（未扣已转股，偏大，仅兜底） → <b>待补</b>＝三处皆无（云端 fetch 每天再试，补到即自动显示，不编数）。</p><div class="tbl-wrap"><table id="matureTbl" style="min-width:1000px"></table></div></div><div class="card" style="margin-top:14px"><h3>🔔 临期相关公告（赎回 / 兑付 / 到期 / 摘牌 / 付息 · 云端每日筛查，首页公告的临期专项视图）</h3><div id="matureAnn"></div></div></div>
+<div class="view" id="v-mature"><div class="evnote"></div><div class="card"><h3>临期转债监测（重点监控清单 · 按剩余天数排序）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的转债（市场总览「＋ 添加转债」可扩充）。「剩余(天)」= 今天 → 到期日的动态倒数，每天打开自动重算；底色分级：红 ≤90 天、橙 ≤180 天、浅红 <1 年。最后交易日通常早于到期日 2~4 个交易日，以赎回/兑付公告为准（本页面下方新增「临期相关公告」卡片，云端每日自动筛查）。「剩余规模」抓到东财当日剩余存量时显示并标注「云」，抓不到保留 11-26 聚源快照——注意转股会导致存量持续减少。「纯债溢价」为盘后估值（各家算法不同），东财口径抓到才更新，抓不到保留聚源快照；精确值以 iFinD 为准。「下一付息」取值优先级：<b>核</b>＝聚源 12-01 快照 → <b>云</b>＝云端 data.json 每日抓取 → <b>推</b>＝按「每年付息一次、付息日=到期日同月同日」推算（对 11 只已核券回测 11/11 命中）；不一致时标 ⚠云 供复核。到期赎回价：条款已核 10 只已录入（如国泰 108 / 帝欧 115，含末利口径）；15 只新增券到期日/赎回价待聚源核对后自动进入本表。<br>「剩余规模」取值优先级：<b>云</b>＝东财当日剩余存量 → 无标注＝聚源 11-26 快照 → <b>发</b>＝东财发行规模（未扣已转股，偏大，仅兜底） → <b>待补</b>＝三处皆无（云端 fetch 每天再试，补到即自动显示，不编数）。<br>「下一付息」：<b>无角标</b>＝聚源已核（清单内 11 只）；<b>推</b>＝按「每年付息一次、付息日=到期日同月同日」推算（对 11 只已核券回测 11/11 一致）；<b>待补</b>＝到期日尚未解析到（云端条款补齐后自动出现）。精确派息日与票面利率以募集说明书、付息公告为准。</p><div class="tbl-wrap"><table id="matureTbl" style="min-width:1000px"></table></div></div><div class="card" style="margin-top:14px"><h3>🔔 临期相关公告（赎回 / 兑付 / 到期 / 摘牌 / 付息 · 云端每日筛查，首页公告的临期专项视图）</h3><div id="matureAnn"></div></div></div>
 
 <div class="view" id="v-revise"><div class="evnote"></div><div class="card"><h3>下修动态跟踪（重点监控清单）</h3><p class="muted" style="margin-bottom:10px;font-size:12.5px">仅监测您清单内的转债；转股价/修正触发价/条款为 2026-11-26 聚源条款快照，2026-12-01 已按聚源逐只核对触发比例（中特/希望转2/牧原/帝欧=80%、温氏=90%、其余=85%，计数机制均 15/30）——温氏修正触发价由 13.68 修正为 14.48，先锋转股起始日按募集说明书修正为 2027-02-12。「正股价」「距触发」「计数进度」「转股起始日」「最近一次调整」由云端每个交易日自动更新；下修/赎回等以交易所公告原文为准。</p><div id="reviseSum" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
 <div class="tbl-wrap"><table id="reviseTbl" style="min-width:1360px"></table></div></div></div>
@@ -219,7 +219,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 </div>
 
 <footer>
-  可转债跟踪工作台 v18 · 25 只清单（正股/转股价已补全） · ST 正股自动标风险 · 条款缺失一键补全 · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）· v19.5（缺行情按转债代码自动补齐 · 双低与低价档不再被空值污染）<br>
+  可转债跟踪工作台 v18 · 25 只清单（正股/转股价已补全） · ST 正股自动标风险 · 条款缺失一键补全 · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）· v19.7（下一付息日三级取值：聚源核 > 云端抓取 > 规则推算）<br>
   数据来源：恒生聚源金融数据库（债券实时行情 / 债券基本资料 / 可转债价值分析 / 转股价格调整 / 债券评级一览），行情 11-27 盘中约 13:41、估值 11-26 收盘；<br>
   修正触发价按聚源核对的条款比例计算（温氏90%、中特/希望2/牧原/帝欧80%、其余85%；15 只新增券默认 85% 待核），部分正股涨跌幅盘中未取到显示 0。点右上角「⟳ 刷新行情」可自动拉取最新价/涨跌幅（东方财富，失败自动切换腾讯通道；勾选「自动60s」可在页面打开期间每分钟自动刷新），也可用「导入数据」粘贴整表更新。本工具仅供研究参考，不构成投资建议。
 </footer>
@@ -762,6 +762,19 @@ function renderRedeemAnn(){
 const REDPMAP={"113058":{p:112,n:"含末利"},"113691":{p:110,n:"含末利"},"123107":{p:108,n:"含末利"},"127040":{p:108,n:"含末利"},"127045":{p:107,n:"含末利"},"127047":{p:115,n:"含末利"},"127049":{p:107,n:"含末利"},"127050":{p:110,n:"含末利"},"127056":{p:106,n:"含末利"},"127061":{p:118,n:"含末利"}};
 /* v11 下一付息日（聚源债券基本资料 2026-12-01 快照；最后一年付息与到期赎回合并支付的，日期=到期日） */
 const NPMAP={"113058":"2027-03-30","113691":"2027-10-28","123107":"2027-03-29","127040":"2027-07-07","127045":"2027-08-16","127047":"2027-10-25","127049":"2027-11-02","127050":"2027-11-11","127056":"2027-02-25","127061":"2027-04-20","110085":"2027-02-24"};
+/* v19.7 下一付息日取值优先级：核＝聚源 2026-12-01 快照 → 云＝云端 data.json cb[].np（fetch 每日抓东财付息/行权字段）→ 推＝按「每年付息一次、付息日=到期日同月同日（到期日=起息日+N年）」推算。
+   推算规则已用清单内 11 只聚源已核券回测：11/11 与聚源值完全一致。标「推」为推算值；「核」与「云」不一致时单元格内标 ⚠云 供复核。精确派息日以募集说明书/付息公告为准。 */
+function npOf(code){
+  if(NPMAP[code]) return {d:NPMAP[code],src:'核',conf:CLOUD_NP[code]};
+  const c=CLOUD_NP[code];
+  if(c&&/^20\d{2}-\d{2}-\d{2}$/.test(String(c.d||''))) return {d:String(c.d).slice(0,10),src:'云',amt:c.amt};
+  const m=String(MDATE[code]||'');
+  if(!/^20\d{2}-\d{2}-\d{2}$/.test(m)) return null;
+  const mmdd=m.slice(5), y=+m.slice(0,4);
+  const t=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+  for(let k=y-9;k<=y;k++){ const d=k+'-'+mmdd; if(d>=t) return {d:d,src:'推'}; }
+  return null;
+}
 function renderMature(){
   const fmap={};CB.map(rec).forEach(r=>fmap[r.code]=r);
   const recs=FOCUS.filter(c=>fmap[c]&&MDATE[c]).map(c=>fmap[c]).sort((a,b)=>a.years-b.years);
@@ -781,9 +794,17 @@ function renderMature(){
     if(rp)tip+='；到期赎回价 '+rp.p+(rp.n?('（'+rp.n+'）'):'')+(r.price>0?('｜现价较赎回价 '+((rp.p/r.price-1)*100>=0?'+':'')+((rp.p/r.price-1)*100).toFixed(1)+'%（不计票息）'):'');
     const rs=REMAINC[r.code];
     const size=szCell(r);
-    const np=NPMAP[r.code];
-    const npd=np?Math.round((new Date(np+'T15:00:00+08:00')-new Date())/86400000):null;
-    const npc=np?(np+(npd>=0?('<div style="font-size:10px" class="muted">剩'+npd+'天</div>'):'<div style="font-size:10px" class="muted">已过</div>')):'—';
+    const npo=npOf(r.code);
+    const npd=npo?Math.round((new Date(npo.d+'T15:00:00+08:00')-new Date())/86400000):null;
+    let badge='';
+    if(npo){
+      if(npo.src==='推')badge='<span class="muted" style="font-size:10px" title="按每年付息一次、付息日=到期日同月同日推算（对清单内 11 只聚源已核券 11/11 命中）；精确派息日以公告为准"> 推</span>';
+      else if(npo.src==='云')badge='<span class="muted" style="font-size:10px;color:#155bbf" title="云端 data.json 抓取（东财付息/行权字段），未经理财数值核对"> 云</span>';
+      if(npo.src==='核'&&npo.conf&&npo.conf.d&&String(npo.conf.d).slice(0,10)!==npo.d)
+        badge+='<span class="muted" style="font-size:10px;color:#b45300" title="云端抓到 '+String(npo.conf.d).slice(0,10)+'，与聚源快照不一致，请复核（本表仍以聚源为准）"> ⚠云</span>';
+      if(npo.amt>0)badge+='<div style="font-size:10px" class="muted">每10张 '+fmt(npo.amt)+'元</div>';
+    }
+    const npc=npo?(npo.d+badge+(npd>=0?('<div style="font-size:10px" class="muted">剩'+npd+'天</div>'):'<div style="font-size:10px" class="muted">已过</div>')):'<span class="muted">待补</span>';
     return '<tr style="'+bg+'"><td class="l nm">'+r.name+'<small>'+r.sn+'</small></td><td class="muted">'+r.code+'</td><td><b class="'+(r.price<100?'down':(near&&r.price>115?'up':''))+'">'+fmt(r.price)+'</b></td><td>'+fmt(r.prem,1)+'%</td><td class="'+(r.bp<0?'down':'')+'">'+fmt(r.bp,1)+'%</td><td>'+MDATE[r.code]+'</td><td><b class="'+(d<90?'up':'')+'">'+(d<0?('已过期'+Math.abs(d)+'天'):d)+'</b></td><td>'+size+'</td><td class="muted">'+npc+'</td><td class="l muted" style="white-space:normal;max-width:320px">'+tip+'</td></tr>';
   }).join('')+'</tbody>';
   const old=document.getElementById('missNote'); if(old) old.remove();
@@ -799,7 +820,7 @@ function renderMatureAnn(){
 }
 
 /* v9 云端扩展：下修计数进度 / 云转股起始日 / 云端转股价漂移 / 最近一次自动调整 */
-let CLOUD_RC={},CLOUD_CONV={},CLOUD_CP={},LASTREV={},REMAINC={},ISSUEC={};   // v10：REMAINC=云端剩余规模(亿)；v12b：ISSUEC=云端发行规模(亿)
+let CLOUD_RC={},CLOUD_CONV={},CLOUD_CP={},LASTREV={},REMAINC={},ISSUEC={},CLOUD_NP={};   // v10：REMAINC=云端剩余规模(亿)；v12b：ISSUEC=云端发行规模(亿)
 /* 剩余规模取值优先级：云端当日剩余 > 聚源 11-26 快照 > 云端发行规模(标「发」) > 待补（三处皆无，不编数） */
 function szCell(r){
   if(REMAINC[r.code]!=null) return '<b>'+fmt(REMAINC[r.code],2)+'</b><span class="muted" style="font-size:10px"> 云</span>';
@@ -1545,6 +1566,7 @@ function applyCloud(x){
     if(/^20\d{2}-\d{2}-\d{2}$/.test(o.expire||'')&&!MDATE[String(o.code)]) setExpire(String(o.code),o.expire);   // v19.1：清单没到期日才用云端补，聚源核对值优先
     if(o.ratingCloud&&(!r[4]||/待核/.test(r[4]))){ r[4]=String(o.ratingCloud).slice(0,4); CLOUD_FILL.add(String(o.code)); }  // v19.1：评级只补空，不覆盖已核
     if(o.bondPrem!=null&&isFinite(+o.bondPrem)&&+o.bondPrem>-90&&+o.bondPrem<900) r[10]=+o.bondPrem; // 纯债溢价：东财估值口径，抓到才覆盖
+    if(/^20\d{2}-\d{2}-\d{2}/.test(o.np||'')) CLOUD_NP[String(o.code)]={d:String(o.np).slice(0,10),amt:(o.npAmt==null?null:+o.npAmt)};   // v19.7：云端下一付息日（+每10张派息额，可选）
     if(REVISE2.some(v=>v[0]===r[0])){   // 防呆：转股价未在条款快照核对过的券不采用云端溢价/转股价值，保留快照值；且仅认 fetch v3.5 的 selfcalc 自算标记，杜绝数据中心脏值
       if(o.selfcalc===1&&+o.convValue>0) r[8]=+o.convValue;   // v3.5：仅采用云端自算值(selfcalc)，杜绝脏字段
       if(o.selfcalc===1&&o.premium!=null&&isFinite(+o.premium)&&+o.premium>-95&&+o.premium<=500) r[9]=+o.premium;
