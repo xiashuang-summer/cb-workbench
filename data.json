@@ -1,228 +1,228 @@
 {
- "generated": "2026-12-08 09:50",
- "quote_src": "东方财富",
+ "generated": "2026-12-09 09:51",
+ "quote_src": "腾讯行情(转债+正股)",
  "cb": [
   {
    "code": "118077",
-   "price": 151.929,
-   "chg": 0.66,
-   "stockChg": -0.04,
-   "stockPrice": 24.9,
-   "convValue": 55.8,
-   "premium": 172.25,
+   "price": 154.584,
+   "chg": -1.94,
+   "stockChg": 0.0,
+   "stockPrice": 25.89,
+   "convValue": 58.02,
+   "premium": 166.42,
    "selfcalc": 1,
    "convStart": "2027-04-12"
   },
   {
    "code": "127056",
-   "price": 111.243,
-   "chg": 0.13,
-   "stockChg": 0.39,
-   "stockPrice": 12.71,
-   "convValue": 92.84,
-   "premium": 19.82,
+   "price": 111.034,
+   "chg": -0.54,
+   "stockChg": -0.86,
+   "stockPrice": 12.65,
+   "convValue": 92.4,
+   "premium": 20.16,
    "selfcalc": 1,
    "convStart": "2022-09-05"
   },
   {
    "code": "127040",
-   "price": 112.284,
-   "chg": -0.01,
-   "stockChg": 0.27,
-   "stockPrice": 7.52,
-   "convValue": 105.17,
-   "premium": 6.76,
+   "price": 112.209,
+   "chg": -0.44,
+   "stockChg": -0.8,
+   "stockPrice": 7.45,
+   "convValue": 104.2,
+   "premium": 7.69,
    "selfcalc": 1,
    "convStart": "2022-01-13"
   },
   {
    "code": "127049",
-   "price": 102.938,
-   "chg": 0.17,
-   "stockChg": 0.74,
-   "stockPrice": 6.85,
-   "convValue": 67.62,
-   "premium": 52.23,
+   "price": 102.915,
+   "chg": -0.0,
+   "stockChg": 0.58,
+   "stockPrice": 6.96,
+   "convValue": 68.71,
+   "premium": 49.79,
    "selfcalc": 1,
    "convStart": "2022-05-09"
   },
   {
    "code": "127047",
-   "price": 118.8,
-   "chg": 0.4,
-   "stockChg": -0.19,
-   "stockPrice": 5.13,
-   "convValue": 100.59,
-   "premium": 18.11,
+   "price": 118.173,
+   "chg": -0.71,
+   "stockChg": -0.96,
+   "stockPrice": 5.16,
+   "convValue": 101.18,
+   "premium": 16.8,
    "selfcalc": 1,
    "convStart": "2022-04-29"
   },
   {
    "code": "127050",
-   "price": 123.529,
-   "chg": -0.1,
-   "stockChg": -0.94,
-   "stockPrice": 13.7,
-   "convValue": 102.85,
-   "premium": 20.1,
+   "price": 124.65,
+   "chg": -0.21,
+   "stockChg": 0.29,
+   "stockPrice": 13.99,
+   "convValue": 105.03,
+   "premium": 18.68,
    "selfcalc": 1,
    "convStart": "2022-05-17"
   },
   {
    "code": "127045",
-   "price": 110.096,
-   "chg": 0.45,
-   "stockChg": 1.02,
-   "stockPrice": 43.59,
-   "convValue": 100.62,
-   "premium": 9.41,
+   "price": 110.968,
+   "chg": 0.01,
+   "stockChg": 0.02,
+   "stockPrice": 43.79,
+   "convValue": 101.08,
+   "premium": 9.78,
    "selfcalc": 1,
    "convStart": "2022-02-21"
   },
   {
    "code": "113691",
-   "price": 114.701,
-   "chg": 0.24,
-   "stockChg": 0.55,
-   "stockPrice": 1.84,
-   "convValue": 92.0,
-   "premium": 24.68,
+   "price": 115.525,
+   "chg": -1.04,
+   "stockChg": -1.06,
+   "stockPrice": 1.86,
+   "convValue": 93.0,
+   "premium": 24.22,
    "selfcalc": 1,
    "convStart": "2025-05-06"
   },
   {
    "code": "123107",
-   "price": 109.674,
-   "chg": 0.12,
-   "stockChg": -0.53,
-   "stockPrice": 16.97,
-   "convValue": 105.47,
-   "premium": 3.99,
+   "price": 110.256,
+   "chg": -0.01,
+   "stockChg": 0.59,
+   "stockPrice": 17.18,
+   "convValue": 106.77,
+   "premium": 3.26,
    "selfcalc": 1,
    "convStart": "2021-10-08"
   },
   {
    "code": "118076",
-   "price": 148.856,
-   "chg": 0.14,
-   "stockChg": -0.47,
-   "stockPrice": 60.94,
-   "convValue": 70.53,
-   "premium": 111.05,
+   "price": 157.72,
+   "chg": 1.45,
+   "stockChg": 2.28,
+   "stockPrice": 65.5,
+   "convValue": 75.81,
+   "premium": 108.05,
    "selfcalc": 1,
    "convStart": "2027-02-12"
   },
   {
    "code": "113058",
-   "price": 114.584,
-   "chg": 0.58,
-   "stockChg": 2.12,
-   "stockPrice": 4.34,
-   "convValue": 96.87,
-   "premium": 18.28,
+   "price": 114.754,
+   "chg": -0.22,
+   "stockChg": -0.46,
+   "stockPrice": 4.35,
+   "convValue": 97.1,
+   "premium": 18.18,
    "selfcalc": 1,
    "convStart": "2022-10-10"
   },
   {
    "code": "127061",
-   "price": 84.06,
-   "chg": 0.91,
-   "stockChg": 1.09,
-   "stockPrice": 2.78,
-   "convValue": 80.12,
-   "premium": 4.92,
+   "price": 84.651,
+   "chg": -1.07,
+   "stockChg": -1.77,
+   "stockPrice": 2.77,
+   "convValue": 79.83,
+   "premium": 6.04,
    "selfcalc": 1,
    "convStart": "2022-10-26"
   },
   {
    "code": "118070",
-   "price": 127.0,
-   "chg": 0.1,
-   "stockChg": 0.34,
-   "stockPrice": 26.71,
-   "convValue": 61.11,
-   "premium": 107.83,
+   "price": 127.618,
+   "chg": -0.81,
+   "stockChg": -1.39,
+   "stockPrice": 27.68,
+   "convValue": 63.33,
+   "premium": 101.52,
    "selfcalc": 1,
    "convStart": "2026-12-25"
   },
   {
    "code": "113701",
-   "price": 137.942,
-   "chg": 0.12,
-   "stockChg": -0.36,
-   "stockPrice": 11.14,
+   "price": 139.431,
+   "chg": -1.23,
+   "stockChg": -1.02,
+   "stockPrice": 11.63,
    "convStart": "2026-09-09"
   }
  ],
  "stk": {
   "688150": {
-   "p": 24.9,
-   "chg": -0.04,
+   "p": 25.89,
+   "chg": 0.0,
    "bond": "莱特转债"
   },
   "000708": {
-   "p": 12.71,
-   "chg": 0.39,
+   "p": 12.65,
+   "chg": -0.86,
    "bond": "中特转债"
   },
   "002091": {
-   "p": 7.52,
-   "chg": 0.27,
+   "p": 7.45,
+   "chg": -0.8,
    "bond": "国泰转债"
   },
   "000876": {
-   "p": 6.85,
-   "chg": 0.74,
+   "p": 6.96,
+   "chg": 0.58,
    "bond": "希望转2"
   },
   "002798": {
-   "p": 5.13,
-   "chg": -0.19,
+   "p": 5.16,
+   "chg": -0.96,
    "bond": "帝欧转债"
   },
   "002984": {
-   "p": 13.7,
-   "chg": -0.94,
+   "p": 13.99,
+   "chg": 0.29,
    "bond": "麒麟转债"
   },
   "002714": {
-   "p": 43.59,
-   "chg": 1.02,
+   "p": 43.79,
+   "chg": 0.02,
    "bond": "牧原转债"
   },
   "603077": {
-   "p": 1.84,
-   "chg": 0.55,
+   "p": 1.86,
+   "chg": -1.06,
    "bond": "和邦转债"
   },
   "300498": {
-   "p": 16.97,
-   "chg": -0.53,
+   "p": 17.18,
+   "chg": 0.59,
    "bond": "温氏转债"
   },
   "688605": {
-   "p": 60.94,
-   "chg": -0.47,
+   "p": 65.5,
+   "chg": 2.28,
    "bond": "先锋转债"
   },
   "601686": {
-   "p": 4.34,
-   "chg": 2.12,
+   "p": 4.35,
+   "chg": -0.46,
    "bond": "友发转债"
   },
   "000723": {
-   "p": 2.78,
-   "chg": 1.09,
+   "p": 2.77,
+   "chg": -1.77,
    "bond": "美锦转债"
   },
   "688484": {
-   "p": 26.71,
-   "chg": 0.34,
+   "p": 27.68,
+   "chg": -1.39,
    "bond": "南芯转债"
   },
   "603500": {
-   "p": 11.14,
-   "chg": -0.36,
+   "p": 11.63,
+   "chg": -1.02,
    "bond": "祥和转债"
   }
  },
@@ -297,62 +297,6 @@
   },
   "127047": {
    "d": 0,
-   "n": 30,
-   "req": 15,
-   "win": 30,
-   "over": 0
-  },
-  "127050": {
-   "d": 0,
-   "n": 30,
-   "req": 15,
-   "win": 30,
-   "over": 0
-  },
-  "127045": {
-   "d": 0,
-   "n": 30,
-   "req": 15,
-   "win": 30,
-   "over": 0
-  },
-  "113691": {
-   "d": 0,
-   "n": 30,
-   "req": 15,
-   "win": 30,
-   "over": 0
-  },
-  "123107": {
-   "d": 0,
-   "n": 30,
-   "req": 15,
-   "win": 30,
-   "over": 0
-  },
-  "118076": {
-   "d": 30,
-   "n": 30,
-   "req": 15,
-   "win": 30,
-   "over": 0
-  },
-  "113058": {
-   "d": 0,
-   "n": 30,
-   "req": 15,
-   "win": 30,
-   "over": 0
-  },
-  "127061": {
-   "d": 13,
-   "n": 30,
-   "req": 15,
-   "win": 30,
-   "over": 0
-  },
-  "118070": {
-   "d": 30,
    "n": 30,
    "req": 15,
    "win": 30,
