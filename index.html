@@ -219,7 +219,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 </div>
 
 <footer>
-  可转债跟踪工作台 v18 · 25 只清单（正股/转股价已补全） · ST 正股自动标风险 · 条款缺失一键补全 · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）· v19.2<br>
+  可转债跟踪工作台 v18 · 25 只清单（正股/转股价已补全） · ST 正股自动标风险 · 条款缺失一键补全 · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）· v19.3（剩余年限改剩余天数 · 成交额移至涨跌幅后）<br>
   数据来源：恒生聚源金融数据库（债券实时行情 / 债券基本资料 / 可转债价值分析 / 转股价格调整 / 债券评级一览），行情 11-27 盘中约 13:41、估值 11-26 收盘；<br>
   修正触发价按聚源核对的条款比例计算（温氏90%、中特/希望2/牧原/帝欧80%、其余85%；15 只新增券默认 85% 待核），部分正股涨跌幅盘中未取到显示 0。点右上角「⟳ 刷新行情」可自动拉取最新价/涨跌幅（东方财富，失败自动切换腾讯通道；勾选「自动60s」可在页面打开期间每分钟自动刷新），也可用「导入数据」粘贴整表更新。本工具仅供研究参考，不构成投资建议。
 </footer>
@@ -503,8 +503,8 @@ const rateCls=r=>(!r||r==='待核')?'rWait':(r==='AAA'?'rAAA':r==='AA+'?'rAAp':r
 /* ================== 主表格 ================== */
 const COLS=[
  ['★','',0],['code','代码',0],['name','转债/正股',1],['price','价格',0],['chg','涨跌幅',0],
- ['sn2','正股涨跌',0],['cv','转股价值',0],['prem','溢价率',0],['bp','纯债溢价',0],['dlow','双低',0],
- ['size','剩余规模',0],['years','剩余年限',0],['amt','成交额',0],['tags','标签',1]
+ ['amt','成交额',0],['sn2','正股涨跌',0],['cv','转股价值',0],['prem','溢价率',0],['bp','纯债溢价',0],['dlow','双低',0],
+ ['size','剩余规模',0],['days','剩余天数',0],['tags','标签',1]
 ];
 let sortKey='price',sortAsc=true,tagFilters=new Set();
 function renderMain(){
@@ -520,7 +520,9 @@ function renderMain(){
   });
   recs.sort((a,b)=>{
     let va,vb;
-    if(sortKey==='dlow'){va=dlow(a);vb=dlow(b)}
+    // 剩余天数按天数排序（=剩余年限×365，单调等价，无需额外字段）
+    if(sortKey==='days'){va=a.years;vb=b.years}
+    else if(sortKey==='dlow'){va=dlow(a);vb=dlow(b)}
     else if(sortKey==='sn2'){va=a.sc_chg;vb=b.sc_chg}
     else{va=a[sortKey];vb=b[sortKey]}
     if(typeof va==='string')return sortAsc?va.localeCompare(vb):vb.localeCompare(va);
@@ -536,20 +538,22 @@ function renderMain(){
   let html='<thead><tr>'+COLS.map(([k,t,l])=>`<th class="${l?'l':''}" data-k="${k}">${t}${sortKey===k?(sortAsc?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>';
   html+=recs.map(r=>{
     const d=dlow(r), cls=d<=q1?'dlow-hi':(d>=q3?'dlow-lo':'');
+    const dd=r.years>0?Math.round(r.years*365):null;
+    const day=dd==null?'<span class="muted">待核</span>':'<b class="'+(dd<=180?'up':'')+'">'+dd+'</b>';
     return `<tr class="${cls}">
       <td><span class="star ${stars.includes(r.code)?'on':''}" data-c="${r.code}">${stars.includes(r.code)?'★':'☆'}</span></td>
       <td class="muted">${r.code}</td>
       <td class="l nm">${r.name}<small>${r.sn||'正股待补'} ${r.sc||'—'}</small></td>
       <td><b>${fmt(r.price)}</b></td>
       <td class="${pctCls(r.chg)}">${pctTxt(r.chg)}</td>
+      <td>${fmt(r.amt,2)}</td>
       <td class="${pctCls(r.sc_chg)}">${pctTxt(r.sc_chg)}</td>
       <td>${fmt(r.cv)}</td>
       <td>${r.cv>0?fmt(r.prem,1)+'%':'<span class="muted">需转股价</span>'}</td>
       <td class="${r.bp<0?'down':''}">${fmt(r.bp,1)}%</td>
       <td><b>${fmt(d,1)}</b></td>
       <td>${szCell(r)}</td>
-      <td>${fmt(r.years,2)}</td>
-      <td>${fmt(r.amt,2)}</td>
+      <td>${day}</td>
       <td class="l">${tagHtml(r)}</td></tr>`;
   }).join('');
   html+='</tbody>';
