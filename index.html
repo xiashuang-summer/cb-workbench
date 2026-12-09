@@ -218,7 +218,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 </div>
 
 <footer>
-  可转债跟踪工作台 v17.5 · 重点监控清单可自助扩充 · 条款缺失一键补全（fetch+JSONP 双通道） · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）<br>
+  可转债跟踪工作台 v17.6 · 重点监控清单可自助扩充 · 条款缺失一键补全（columns=ALL + 字段诊断） · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）<br>
   数据来源：恒生聚源金融数据库（债券实时行情 / 债券基本资料 / 可转债价值分析 / 转股价格调整 / 债券评级一览），行情 11-27 盘中约 13:41、估值 11-26 收盘；<br>
   修正触发价按聚源核对的条款比例计算（温氏90%、中特/希望2/牧原/帝欧80%、其余85%；15 只新增券默认 85% 待核），部分正股涨跌幅盘中未取到显示 0。点右上角「⟳ 刷新行情」可自动拉取最新价/涨跌幅（东方财富，失败自动切换腾讯通道；勾选「自动60s」可在页面打开期间每分钟自动刷新），也可用「导入数据」粘贴整表更新。本工具仅供研究参考，不构成投资建议。
 </footer>
@@ -1280,7 +1280,7 @@ async function fillMissing(){
   if(!list.length)return toast('✓ 清单条款字段完整，无需补全','ok');
   const codes=list.map(x=>x.code);
   const filt='(SECURITY_CODE in ('+codes.map(c=>'"'+c+'"').join(',')+'))';
-  const cols='SECURITY_CODE,SECURITY_NAME_ABBR,CONV_STOCK_CODE,CONV_STOCK_ABBR,CONV_PRICE,EXPIRE_DATE,TRANSFER_START_DATE,CONV_START_DATE,RATING,REMAIN_SIZE';
+  const cols='ALL';   /* v17.6：改回 ALL —— 限定列名会让本表返回的行缺少 CONV_PRICE 等字段 */
   const api='https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BOND_CB_LIST&columns='+encodeURIComponent(cols)+'&pageSize=500&pageNumber=1&source=WEB&client=WEB&filter='+encodeURIComponent(filt);
   const prim={},quotes={};
   let via=[];
@@ -1298,6 +1298,16 @@ async function fillMissing(){
       if(rows.length){fillRowScan(rows,prim);via.push('JSONP')}
     }catch(e){}
   }
+  try{
+    const ks=Object.keys(prim);
+    window.__fillDebug=prim;
+    if(ks.length){
+      console.log('[补全诊断] 主接口命中 '+ks.length+' 只；示例券 '+ks[0]+' 返回的字段名：\n'+Object.keys(prim[ks[0]]).join(' | '));
+      console.log('[补全诊断] 示例券整行内容：', JSON.stringify(prim[ks[0]]));
+      console.log('[补全诊断] 转股价候选取值：CONV_PRICE='+prim[ks[0]].CONV_PRICE+' / TRANSFER_PRICE='+prim[ks[0]].TRANSFER_PRICE+' / CONVERT_PRICE='+prim[ks[0]].CONVERT_PRICE);
+      console.log('如需整包发给助手，控制台执行：copy(JSON.stringify(window.__fillDebug))');
+    }else console.log('[补全诊断] 主接口一行都没返回（请求未通或 filter 无匹配）');
+  }catch(e){console.log('[补全诊断] 打印失败',e)}
   /* 正股简称备用：push2 行情 f58/f14，fetch + JSONP 双试 */
   const ids=[];
   CB.forEach(r=>{const c=String(r[0]);if(codes.indexOf(c)>=0){ids.push(mktOf(c)+c);if(r[2])ids.push(sMkt(r[2])+r[2])}});
@@ -1339,7 +1349,10 @@ async function fillMissing(){
   const hit=Object.keys(prim).length;
   let msg='主接口命中 '+hit+'/'+codes.length+' 只（通道：'+(via.join('+')||'无')+'），行情备用 '+Object.keys(quotes).length+' 条 → 补全 '+ok+'/'+list.length+' 只';
   if(!hit)msg='✗ 两个通道（fetch 与 JSONP script）都没拿到数据：本机网络/代理拦了 datacenter-web.eastmoney.com。请换网络、或把页面上方「诊断」那条链接在浏览器直接打开后把内容发助手';
-  else if(fail.length)msg+='；仍缺：'+fail.join(' ')+'（接口返回了这只券但无转股价字段，需从聚源/募集说明书补）';
+  else if(fail.length){
+    msg+='；仍缺：'+fail.join(' ');
+    msg+= ok? '（其余已补齐）' : '。注意：接口有返回这 '+hit+' 只的记录却没取到字段，多半是字段名不同 —— 请按 F12 看 Console 里 [补全诊断] 的字段名列表发助手';
+  }
   toast(msg+'。补齐后点「⇅ 同步清单到云端」写回 bonds.json','ok');
   return detail;
 }
