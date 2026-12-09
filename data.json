@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-09 16:03",
- "quote_src": "腾讯行情(转债+正股)",
+ "generated": "2026-12-09 16:29",
+ "quote_src": "东方财富",
  "cb": [
   {
    "code": "110092",
@@ -555,7 +555,29 @@
  ],
  "event_base": "2026-11-27",
  "pending": {},
- "revise_count": {},
+ "revise_count": {
+  "110092": {
+   "d": 30,
+   "n": 30,
+   "req": 15,
+   "win": 30,
+   "over": 0
+  },
+  "113691": {
+   "d": 0,
+   "n": 30,
+   "req": 15,
+   "win": 30,
+   "over": 0
+  },
+  "127045": {
+   "d": 0,
+   "n": 30,
+   "req": 15,
+   "win": 30,
+   "over": 0
+  }
+ },
  "last_revise": {},
  "cp_drift": {},
  "pending_hints": {
