@@ -32,7 +32,8 @@ v11 新增（v18/v19 包）：转股价自动对账
 v12 新增（v19.1 包）：条款自动解析，用户不用手抄
   15) expire 到期日：东财 EXPIRE_DATE（多候选+模糊兜底）→ 页面剩余年限/临期天数自动补齐并参与排序
   16) ratingCloud 债项评级：东财 RATING → 页面只补「待核/空白」，已按聚源核对的评级不覆盖（显示带「云」角标）
-  17) terms_fields：把东财行里含 DATE/RATING 的字段名与样本值写进 data.json，接口改名时可立刻定位
+  17) issueSize 发行规模：REMAIN_SIZE 为空的券用 ISSUE_SIZE 兜底（口径为发行量，未扣已转股，页面标「发」）
+  18) terms_fields：把东财行里含 DATE/RATING 的字段名与样本值写进 data.json，接口改名时可立刻定位
 输出 data.json，页面打开时自动加载。
 """
 import io, re, json, time, datetime, requests
@@ -231,6 +232,16 @@ def em_premium():
             elif rs > 1e4: rs = rs / 1e4
             rs = round(rs, 4) if 0 < rs < 2000 else None
             break
+        ish = None   # v12b：发行规模兜底。东财 REMAIN_SIZE 对部分券为空，先用发行规模顶上（页面标「发」，未扣已转股）
+        for k in ("ISSUE_SIZE", "ISSUE_AMOUNT", "REAL_ISSUE_SIZE", "ACT_ISSUE_SIZE"):
+            v = row.get(k)
+            if v is None: continue
+            try: ish = float(v)
+            except (TypeError, ValueError): continue
+            if ish > 1e8: ish = ish / 1e8
+            elif ish > 1e4: ish = ish / 1e4
+            ish = round(ish, 4) if 0 < ish < 2000 else None
+            break
         if pr is not None and not (-90 <= pr <= 500): pr = None   # 明显异常值丢弃
         if bp is not None and not (-90 <= bp <= 900): bp = None
         ex, rt = parse_terms(row)                                # v12：到期日 / 评级（补 bonds.json 缺项）
@@ -239,7 +250,7 @@ def em_premium():
                                 if re.search(r"DATE|RATING|EXPIRE|MATUR", k)})
         if code and (cp is not None or cv is not None or pr is not None or bp is not None or cs is not None or rs is not None or ex or rt):
             out[code] = {"convPrice": cp, "convValue": cv, "premium": pr, "bp": bp, "convStart": cs,
-                         "remainSize": rs, "expire": ex, "rating": rt}
+                         "remainSize": rs, "issueSize": ish, "expire": ex, "rating": rt}
     return out
 
 def em_ann():
@@ -412,6 +423,7 @@ def main():
         if p.get("convStart"): row["convStart"] = p["convStart"]  # v9：转股起始日（云）
         if p.get("convPrice"): row["cpCloud"] = p["convPrice"]    # v9：数据中心转股价→页面漂移警示
         if p.get("remainSize"): row["remainSize"] = p["remainSize"]   # v10：剩余规模(亿)→临期页
+        if p.get("issueSize"): row["issueSize"] = p["issueSize"]  # v12b：发行规模兜底（页面标「发」）
         if p.get("expire"): row["expire"] = p["expire"]                  # v12：到期日→页面剩余天数/临期排序
         if p.get("rating"): row["ratingCloud"] = p["rating"]             # v12：东财债项评级→只补清单空位
         cb.append(row)
