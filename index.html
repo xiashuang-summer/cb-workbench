@@ -218,7 +218,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 </div>
 
 <footer>
-  可转债跟踪工作台 v17.4 · 重点监控清单可自助扩充 · 条款缺失一键补全（批量+行情备用通道） · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）<br>
+  可转债跟踪工作台 v17.5 · 重点监控清单可自助扩充 · 条款缺失一键补全（fetch+JSONP 双通道） · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）<br>
   数据来源：恒生聚源金融数据库（债券实时行情 / 债券基本资料 / 可转债价值分析 / 转股价格调整 / 债券评级一览），行情 11-27 盘中约 13:41、估值 11-26 收盘；<br>
   修正触发价按聚源核对的条款比例计算（温氏90%、中特/希望2/牧原/帝欧80%、其余85%；15 只新增券默认 85% 待核），部分正股涨跌幅盘中未取到显示 0。点右上角「⟳ 刷新行情」可自动拉取最新价/涨跌幅（东方财富，失败自动切换腾讯通道；勾选「自动60s」可在页面打开期间每分钟自动刷新），也可用「导入数据」粘贴整表更新。本工具仅供研究参考，不构成投资建议。
 </footer>
@@ -1253,27 +1253,57 @@ function missList(){
   });
   return out;
 }
+/* script 标签 JSONP：绕开浏览器跨域限制（fetch 被拦时的兜底通道） */
+function jpLoad(url,cbName){
+  return new Promise((res,rej)=>{
+    const fn='cbJP'+Math.random().toString(36).slice(2);
+    const sc=document.createElement('script');
+    const to=setTimeout(()=>{cl();rej(0)},9000);
+    function cl(){clearTimeout(to);try{delete window[fn]}catch(e){window[fn]=undefined}sc.remove()}
+    window[fn]=d=>{cl();res(d)};
+    sc.onerror=()=>{cl();rej(0)};
+    sc.src=url+(url.indexOf('?')>=0?'&':'?')+cbName+'='+fn;
+    document.body.appendChild(sc);
+  });
+}
+function fillRowScan(rows,prim){
+  rows.forEach(row=>{const c=String(emPick(row,['SECURITY_CODE'])||'');if(c&&!prim[c])prim[c]=row});
+}
+function fillQuoteScan(d,quotes){
+  (Array.isArray(d)?d:Object.values(d||{})).forEach(o=>{
+    const c=String(o.f12||o.f57||'');
+    if(c)quotes[c]={name:String(o.f58||o.f14||''),p:+o.f2||0,g:+o.f3||0};
+  });
+}
 async function fillMissing(){
   const list=missList();
   if(!list.length)return toast('✓ 清单条款字段完整，无需补全','ok');
   const codes=list.map(x=>x.code);
-  toast('正在批量查询东财可转债库（'+codes.length+' 只）…','ok');
+  const filt='(SECURITY_CODE in ('+codes.map(c=>'"'+c+'"').join(',')+'))';
+  const cols='SECURITY_CODE,SECURITY_NAME_ABBR,CONV_STOCK_CODE,CONV_STOCK_ABBR,CONV_PRICE,EXPIRE_DATE,TRANSFER_START_DATE,CONV_START_DATE,RATING,REMAIN_SIZE';
+  const api='https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BOND_CB_LIST&columns='+encodeURIComponent(cols)+'&pageSize=500&pageNumber=1&source=WEB&client=WEB&filter='+encodeURIComponent(filt);
   const prim={},quotes={};
-  /* 1) 主接口：与云端 fetch.py 的 em_premium 同一张表 RPT_BOND_CB_LIST，一次批量取回（与云端同口径，成功率最高） */
+  let via=[];
+  /* 通道1：fetch 直连 */
   try{
-    const filter='(SECURITY_CODE in ('+codes.map(c=>'"'+c+'"').join(',')+'))';
-    const url='https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BOND_CB_LIST&columns=ALL&pageSize=500&pageNumber=1&source=WEB&client=WEB&filter='+encodeURIComponent(filter);
-    const j=await (await fetch(url)).json();
-    (( ((j||{}).result)||{} ).data||[]).forEach(row=>{const c=String(emPick(row,['SECURITY_CODE'])||'');if(c&&!prim[c])prim[c]=row});
+    const j=await (await fetch(api)).json();
+    const rows=((((j||{}).result)||{}).data)||[];
+    if(rows.length){fillRowScan(rows,prim);via.push('fetch')}
   }catch(e){}
-  /* 2) 备用：push2 行情表 f58 简称 —— 专治主接口不给正股简称（sn） */
-  try{
-    const ids=[];
-    CB.forEach(r=>{const c=String(r[0]);if(codes.indexOf(c)>=0){ids.push(mktOf(c)+c);if(r[2])ids.push(sMkt(r[2])+r[2])}});
-    const j=await (await fetch('https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&fields=f2,f3,f12,f14,f57,f58&secids='+ids.join(','))).json();
-    let d=(j&&j.data&&j.data.diff)||[];d=Array.isArray(d)?d:Object.values(d);
-    d.forEach(o=>{const c=String(o.f12||o.f57||'');if(c)quotes[c]={name:String(o.f58||o.f14||''),p:+o.f2||0,g:+o.f3||0}});
-  }catch(e){}
+  /* 通道2：JSONP（script 标签，无跨域限制） */
+  if(!Object.keys(prim).length){
+    try{
+      const j=await jpLoad(api,'callback');
+      const rows=((((j||{}).result)||{}).data)||[];
+      if(rows.length){fillRowScan(rows,prim);via.push('JSONP')}
+    }catch(e){}
+  }
+  /* 正股简称备用：push2 行情 f58/f14，fetch + JSONP 双试 */
+  const ids=[];
+  CB.forEach(r=>{const c=String(r[0]);if(codes.indexOf(c)>=0){ids.push(mktOf(c)+c);if(r[2])ids.push(sMkt(r[2])+r[2])}});
+  const qapi='https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&fields=f2,f3,f12,f14,f57,f58&secids='+ids.join(',');
+  try{const j=await (await fetch(qapi)).json();const d=(j&&j.data&&j.data.diff)||[];if(d.length){fillQuoteScan(d,quotes)}}catch(e){}
+  if(!Object.keys(quotes).length){try{const j=await jpLoad(qapi,'cb');const d=(j&&j.data&&j.data.diff)||[];if(d.length){fillQuoteScan(d,quotes);via.push('行情JSONP')}}catch(e){}}
   let ok=0,detail=[],fail=[];
   codes.forEach(code=>{
     const r=CB.find(x=>String(x[0])===code); if(!r)return;
@@ -1286,7 +1316,6 @@ async function fillMissing(){
     const cs=row?String(emPick(row,['TRANSFER_START_DATE','CONV_START_DATE','CONVERT_START_DATE','TRANSFER_DATE'])||'').slice(0,10):'';
     const rt=row?String(emPick(row,['RATING','BOND_RATING','CREDIT_RATING'])||''):'';
     const sz=row?(+emPick(row,['REMAIN_SIZE','RESIDUAL_SIZE','REST_SIZE','REMAIN_SCALE'])||0):0;
-    if(sz>1e8||!(sz>0)){ /* 东财规模单位自适应 */ }
     let szY=sz; if(sz>1e8)szY=+(sz/1e8).toFixed(4); else if(sz>1e4)szY=+(sz/1e4).toFixed(4);
     if(!(szY>0&&szY<2000))szY=0;
     if(!r[2]&&sc){r[2]=sc;e.sc=sc;got.push('正股代码 '+sc)}
@@ -1299,7 +1328,7 @@ async function fillMissing(){
     if(cp>0&&!cpOf(code)){
       const rv=REVISE2.find(v=>v[0]===code);
       if(rv){if(!/已下修|已触发/.test(rv[4])){rv[1]=cp.toFixed(2)+'(待核)';rv[2]=(cp*tr).toFixed(2)+'(估)'}}
-      else REVISE2.push([code,cp.toFixed(2)+'(待核)',(cp*tr).toFixed(2)+'(估)',(r[2]&&quotes[r[2]]?quotes[r[2]].p.toFixed(2):'—'),'未触发(待核条款)','＋自动补全：转股价取自东财 RPT_BOND_CB_LIST，未经聚源核对']);
+      else REVISE2.push([code,cp.toFixed(2)+'(待核)',(cp*tr).toFixed(2)+'(估)',(quotes[r[2]]?quotes[r[2]].p.toFixed(2):'—'),'未触发(待核条款)','＋自动补全：转股价取自东财 RPT_BOND_CB_LIST，未经聚源核对']);
       e.cp=cp;got.push('转股价 '+cp.toFixed(2));
     }
     if(r[2]){const ai=ANN_STOCKS.findIndex(x=>x[0]===code);
@@ -1308,9 +1337,9 @@ async function fillMissing(){
   });
   saveExtra();refreshAll();renderExtraList();renderManage();
   const hit=Object.keys(prim).length;
-  let msg='主接口命中 '+hit+'/'+codes.length+' 只，行情备用命中 '+Object.keys(quotes).length+' 条 → 补全 '+ok+'/'+list.length+' 只（东财字段，一律标「待核」）';
-  if(!hit)msg='✗ 主接口 0 命中：请求被拦（多为以本地文件方式打开／网络受限）。请改用 https 页面或稍后重试'+(fail.length?('；未取到：'+fail.join(' ')):'');
-  else if(fail.length)msg+='；仍缺：'+fail.join(' ')+'（东财该券无对应字段，只能从聚源/募集说明书补）';
+  let msg='主接口命中 '+hit+'/'+codes.length+' 只（通道：'+(via.join('+')||'无')+'），行情备用 '+Object.keys(quotes).length+' 条 → 补全 '+ok+'/'+list.length+' 只';
+  if(!hit)msg='✗ 两个通道（fetch 与 JSONP script）都没拿到数据：本机网络/代理拦了 datacenter-web.eastmoney.com。请换网络、或把页面上方「诊断」那条链接在浏览器直接打开后把内容发助手';
+  else if(fail.length)msg+='；仍缺：'+fail.join(' ')+'（接口返回了这只券但无转股价字段，需从聚源/募集说明书补）';
   toast(msg+'。补齐后点「⇅ 同步清单到云端」写回 bonds.json','ok');
   return detail;
 }
