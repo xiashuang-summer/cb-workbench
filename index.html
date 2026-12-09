@@ -218,7 +218,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 </div>
 
 <footer>
-  可转债跟踪工作台 · 重点监控清单可自助扩充 · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）<br>
+  可转债跟踪工作台 v17.3 · 重点监控清单可自助扩充 · 条款缺失一键补全 · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）<br>
   数据来源：恒生聚源金融数据库（债券实时行情 / 债券基本资料 / 可转债价值分析 / 转股价格调整 / 债券评级一览），行情 11-27 盘中约 13:41、估值 11-26 收盘；<br>
   修正触发价按聚源核对的条款比例计算（温氏90%、中特/希望2/牧原/帝欧80%、其余85%；15 只新增券默认 85% 待核），部分正股涨跌幅盘中未取到显示 0。点右上角「⟳ 刷新行情」可自动拉取最新价/涨跌幅（东方财富，失败自动切换腾讯通道；勾选「自动60s」可在页面打开期间每分钟自动刷新），也可用「导入数据」粘贴整表更新。本工具仅供研究参考，不构成投资建议。
 </footer>
@@ -1238,6 +1238,69 @@ function editBond(code){
   refreshAll();renderManage();
   toast('✓ 已改 '+code+'：转股价/触发价本机生效；点「同步到云端」后 fetch 溢价与计数同步采用','ok');
 }
+/* ================== v17.3 条款体检 + 一键补全（东财 RPT_BOND_CB_LIST 直连） ================== */
+function cpOf(c){const rv=REVISE2.find(v=>v[0]===c);return rv?(parseFloat(String(rv[1]).replace(/[^\d.]/g,''))||0):0}
+function missList(){
+  const out=[];
+  CB.forEach(r=>{
+    const code=String(r[0]), miss=[];
+    if(!r[2])miss.push('正股代码');
+    if(!r[3])miss.push('正股名');
+    if(!cpOf(code))miss.push('转股价');
+    if(!MDATE[code])miss.push('到期日');
+    if(!CONVMAP[code]||CONVMAP[code]==='未知')miss.push('转股起始日');
+    if(miss.length)out.push({code:code,nm:r[1],miss:miss});
+  });
+  return out;
+}
+async function fillMissing(){
+  const list=missList();
+  if(!list.length)return toast('✓ 清单条款字段完整，无需补全','ok');
+  toast('正在向东财查询 '+list.length+' 只缺失条款…','ok');
+  let ok=0,filled=[],fail=[];
+  for(const it of list){
+    const code=it.code;
+    try{
+      const url='https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BOND_CB_LIST&columns=ALL&pageSize=5&pageNumber=1&source=WEB&client=WEB&filter='+encodeURIComponent('(SECURITY_CODE="'+code+'")');
+      const j=await (await fetch(url)).json();
+      const rows=(((j||{}).result)||{}).data||[];
+      const d=rows[0]; if(!d){fail.push(code);continue}
+      const e=EXTRA.find(x=>x.code===code)||{};
+      const sc=String(emPick(d,['CONV_STOCK_CODE','CONVERT_STOCK_CODE','STOCK_CODE'])||'');
+      const sn=String(emPick(d,['CONV_STOCK_ABBR','CONVERT_STOCK_ABBR','STOCK_ABBR'])||'');
+      const cp=+emPick(d,['CONV_PRICE','TRANSFER_PRICE','CONVERT_PRICE'])||0;
+      const ex=String(emPick(d,['EXPIRE_DATE','MATURITY_DATE','DATE_END'])||'').slice(0,10);
+      const cs=String(emPick(d,['TRANSFER_START_DATE','CONV_START_DATE','CONVERT_START_DATE','TRANSFER_DATE'])||'').slice(0,10);
+      const rt=String(emPick(d,['RATING','BOND_RATING','CREDIT_RATING'])||'');
+      const sz=+emPick(d,['REMAIN_SIZE','RESIDUAL_SIZE','REST_SIZE'])||0;
+      const tr=e.trig||TRIGLOCAL[code]||trigOf(code);
+      const got=[];
+      if(sc){CB.find(r=>String(r[0])===code)[2]=sc;e.sc=sc;got.push('正股'+sc)}
+      if(sn){CB.find(r=>String(r[0])===code)[3]=sn;e.sn=sn}
+      if(rt&&rt!=='—'){CB.find(r=>String(r[0])===code)[4]=rt;e.rating=rt;got.push('评级'+rt)}
+      if(sz>0&&sz<3000){CB.find(r=>String(r[0])===code)[11]=sz;e.size=sz;got.push('规模'+sz.toFixed(2)+'亿')}
+      if(ex){MDATE[code]=ex;CB.find(r=>String(r[0])===code)[12]=extraYm(ex);e.expire=ex;got.push('到期'+ex)}
+      if(cs){CONVMAP[code]=cs;e.convStart=cs;got.push('转股起'+cs)}
+      if(cp>0){
+        const rv=REVISE2.find(v=>v[0]===code);
+        if(rv){if(!/已下修|已触发/.test(rv[4])){rv[1]=cp.toFixed(2)+'(待核)';rv[2]=(cp*tr).toFixed(2)+'(估)'}}
+        else REVISE2.push([code,cp.toFixed(2)+'(待核)',(cp*tr).toFixed(2)+'(估)','—','未触发(待核条款)','＋自动补全：转股价为东财字段，未经聚源核对']);
+        e.cp=cp;got.push('转股价'+cp.toFixed(2));
+      }
+      if(sc){
+        const ai=ANN_STOCKS.findIndex(a=>a[0]===code);
+        if(ai<0)ANN_STOCKS.push([code,CB.find(r=>String(r[0])===code)[1],sc]); else ANN_STOCKS[ai][2]=sc;
+      }
+      if(got.length){ok++;filled.push(code+'：'+got.join('、'))}else fail.push(code);
+    }catch(err){fail.push(code)}
+    await new Promise(r=>setTimeout(r,260));
+  }
+  saveExtra();refreshAll();renderExtraList();renderManage();
+  toast('✓ 补全 '+ok+'/'+list.length+' 只（东财字段，一律标「待核」）'+(fail.length?('；未取到：'+fail.join(' ')+'，可稍后重试'):'')
+    +'。请点「⇅ 同步清单到云端」写回 bonds.json —— 正股代码补上后，云端 fetch 才会开始抓这些券的行情/公告/溢价/下修计数','ok');
+  return filled;
+}
+
 async function ghHeaders(){return {Authorization:'Bearer '+(localStorage.getItem(LS_TOKEN)||''),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
 async function syncToRepo(){
   const box=document.getElementById('ghTk'); const tk=(box&&box.value||'').trim();
@@ -1261,8 +1324,9 @@ async function syncToRepo(){
 function rvcp(code){const rv=REVISE2.find(r=>r[0]===code);return rv?String(rv[1]).replace('(待核)',''):'—';}
 function renderManage(){
   const el=document.getElementById('manageList'); if(!el)return;
+  const ms=missList();
   const cmap={};EXTRA.forEach(e=>cmap[e.code]=e);
-  el.innerHTML='<h3 style="font-size:14px">监控清单管理（当前 '+CB.length+' 只'+(REPO_LISTED?' · 以仓库 bonds.json 为准':' · 内置快照（未读到 bonds.json）')+'）</h3>'+
+  el.innerHTML=(ms.length?('<div class="hint" style="margin:0 0 10px">⚠ 条款字段缺失 '+ms.length+' 只：'+ms.slice(0,8).map(x=>x.nm+'（'+x.miss.join('/')+'）').join('、')+(ms.length>8?(' …等 '+ms.length+' 只'):'')+' —— 点下方「🔍 补全缺失条款（东财直连）」自动查询补齐（结果标「待核」），再点「⇅ 同步清单到云端」写回 bonds.json。'+'<b>正股代码空缺的券，云端 fetch 会整只跳过（行情 / 公告 / 溢价 / 下修计数全部没有）</b></div>'):+'<div class="hint" style="margin:0 0 10px">✓ 清单条款字段完整（但仍建议以聚源条款为准复核）</div>')+'<h3 style="font-size:14px">监控清单管理（当前 '+CB.length+' 只'+(REPO_LISTED?' · 以仓库 bonds.json 为准':' · 内置快照（未读到 bonds.json）')+'）</h3>'+
   '<div class="tbl-wrap" style="border:none"><table style="min-width:660px"><thead><tr><th class="l">转债</th><th>代码</th><th>转股价</th><th>下修比例</th><th>来源</th><th></th><th></th></tr></thead><tbody>'+
   CB.map(r=>{const ex=cmap[r[0]]||{};
     const src=BUILTIN.includes(r[0])?(REPO_LISTED?'仓库':'内置'):'＋添加';
@@ -1270,7 +1334,7 @@ function renderManage(){
     '<td><a href="javascript:;" onclick="editBond(\''+r[0]+'\')">改转股价/比例</a></td>'+
     '<td><a href="javascript:;" style="color:#c22" onclick="rmBond(\''+r[0]+'\')">删除</a></td></tr>';}).join('')+'</tbody></table></div>'+
   '<div class="row" style="justify-content:flex-start;margin-top:10px"><input id="ghTk" type="password" placeholder="GitHub Token（Fine-grained PAT，仅存本机浏览器）" style="flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px" value="'+(localStorage.getItem(LS_TOKEN)||'')+'">'+
-  '<button class="btn" onclick="syncToRepo()">⇅ 同步清单到云端</button></div>'+
+  '<button class="btn ghost" onclick="fillMissing()">🔍 补全缺失条款（东财直连）</button><button class="btn" onclick="syncToRepo()">⇅ 同步清单到云端</button></div>'+
   '<div class="hint"><b>同步做什么</b>：把当前清单（转股价/比例/到期/赎回价等）提交为仓库里的 bonds.json —— fetch.py 与页面都以它为准：<b>添加的券明天起云端自动抓行情/公告/溢价/计数，删除的券同步停抓</b>。<br><b>Token 申请</b>：GitHub → Settings → Developer settings → Fine-grained personal access tokens → 仓库只勾 cb-workbench，权限 Contents: Read and write（建议设过期时间，可随时吊销）。<span class="muted">'+(localStorage.getItem(LS_SYNCED)?(' 上次同步：'+localStorage.getItem(LS_SYNCED)):' 尚未同步过')+'</span></div>';
 }
 
