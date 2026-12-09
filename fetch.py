@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-可转债工作台 · 每日抓取脚本 v9（GitHub Actions 每个交易日约 08:30 北京时间运行）
+可转债工作台 · 每日抓取脚本 v12（GitHub Actions 每个交易日约 08:30 北京时间运行）
 1) 东方财富 ulist 接口 → 14 只转债 + 14 只正股 的最新价/涨跌幅（失败自动切腾讯行情）
 2) 东方财富公告接口 → 14 只正股近 14 天的 赎回/下修/回售/评级/兑付 等公告
 3) 转股价值/溢价率一律自算：转股价(条款快照 CP_SNAPSHOT) × 正股价 → 转股价值 → 溢价率；算不出就不写（页面保留快照值）
@@ -25,6 +25,14 @@ v8 新增（v11 包）：kline 同一次抓取附带强赎计数 over（≥转�
 v7 新增（v10 包）：
   12) 剩余规模 remainSize：数据中心 REMAIN_SIZE 多候选字段抓取，自动归一为亿元写入 data.json，
       页面临期页「剩余规模」列显示并标注「云」（转股会导致存量减少，每日跟踪有意义）
+v11 新增（v18/v19 包）：转股价自动对账
+  13) cp_drift：每日比对 bonds.json 的 cp 与东财 CONV_PRICE。仅在「近 14 天该券有下修类公告」时
+      才自动采信云端新价参与溢价/触发价计算；无公告只登记漂移，避免东财脏值污染条款
+  14) pending_hints：近 14 天下修类公告整理成待核对清单，标题含「调整为/修正为 X 元」的直接给建议新价
+v12 新增（v19.1 包）：条款自动解析，用户不用手抄
+  15) expire 到期日：东财 EXPIRE_DATE（多候选+模糊兜底）→ 页面剩余年限/临期天数自动补齐并参与排序
+  16) ratingCloud 债项评级：东财 RATING → 页面只补「待核/空白」，已按聚源核对的评级不覆盖（显示带「云」角标）
+  17) terms_fields：把东财行里含 DATE/RATING 的字段名与样本值写进 data.json，接口改名时可立刻定位
 输出 data.json，页面打开时自动加载。
 """
 import io, re, json, time, datetime, requests
@@ -161,6 +169,30 @@ def em_kline_below(secid, trig, trig130=None):
         print("kline fail %s: %s" % (secid, e))
         return None
 
+DATE_RE = re.compile(r"^20\d{2}-\d{2}-\d{2}")
+RATE_RE = re.compile(r"^[A-C]{1,3}[+-]?$")
+TERMS_PROBE = {}   # v12：把东财行里所有含 DATE/RATING 的字段名+样本值记进 data.json，字段改名时一眼可见
+
+def parse_terms(row):
+    """v12 条款解析：到期日 + 债项评级。字段名多候选，再用关键字模糊兜底（东财报表字段偶有改名）
+       注意 DELIST_DATE 是摘牌日（≈到期日），只作最后兜底"""
+    ex = None
+    for k in ("EXPIRE_DATE", "EXPIRY_DATE", "MATURITY_DATE", "DATE_END", "EXPIRE_TIME", "DELIST_DATE"):
+        v = row.get(k)
+        if v and DATE_RE.match(str(v)): ex = str(v)[:10]; break
+    if ex is None:
+        for k, v in row.items():
+            if isinstance(v, str) and DATE_RE.match(v) and re.search(r"EXPIRE|MATUR|DEADLINE|END_DATE", k):
+                ex = v[:10]; break
+    rt = None
+    for k in ("RATING", "BOND_RATING", "CREDIT_RATING", "BOND_CREDIT_RATING", "ISSUER_RATING"):
+        v = row.get(k)
+        if isinstance(v, str) and RATE_RE.match(v.strip()): rt = v.strip(); break
+    if rt is None:
+        for k, v in row.items():
+            if "RATING" in k and isinstance(v, str) and RATE_RE.match(v.strip()): rt = v.strip(); break
+    return ex, rt
+
 def em_premium():
     """数据中心可转债表：转股价 + （备用）转股价值/溢价率，字段名多候选防御"""
     codes = ",".join('"%s"' % b[0] for b in BONDS)
@@ -201,8 +233,13 @@ def em_premium():
             break
         if pr is not None and not (-90 <= pr <= 500): pr = None   # 明显异常值丢弃
         if bp is not None and not (-90 <= bp <= 900): bp = None
-        if code and (cp is not None or cv is not None or pr is not None or bp is not None or cs is not None or rs is not None):
-            out[code] = {"convPrice": cp, "convValue": cv, "premium": pr, "bp": bp, "convStart": cs, "remainSize": rs}
+        ex, rt = parse_terms(row)                                # v12：到期日 / 评级（补 bonds.json 缺项）
+        if not TERMS_PROBE and row:
+            TERMS_PROBE.update({k: str(v)[:22] for k, v in sorted(row.items())
+                                if re.search(r"DATE|RATING|EXPIRE|MATUR", k)})
+        if code and (cp is not None or cv is not None or pr is not None or bp is not None or cs is not None or rs is not None or ex or rt):
+            out[code] = {"convPrice": cp, "convValue": cv, "premium": pr, "bp": bp, "convStart": cs,
+                         "remainSize": rs, "expire": ex, "rating": rt}
     return out
 
 def em_ann():
@@ -272,6 +309,43 @@ def em_ann_search():
     out.sort(key=lambda x: x["date"], reverse=True)
     return out[:40]
 
+DRIFT = {}   # v11：转股价漂移台账（清单价 vs 云端价）
+REV_NUM = re.compile(r"(?:调整为|修正为|下调至|调整至|变更为|下修至)\s*([0-9]+\.?[0-9]*)\s*元")
+
+def pick_cp(code, snap, cloud, anns):
+    """v11 转股价裁决：
+       · 云端没抓到 -> 用清单快照
+       · 清单没核对(cp=0) -> 用云端（东财）价，页面标「待核」
+       · 两边一致(≤0.5%) -> 用清单快照（防东财脏值）
+       · 两边不一致：近 14 天该券有「下修/修正转股价」公告 -> 采信云端新价（这才是刚下修的情形）
+                     没有公告 -> 保留清单价，只登记漂移，等人工核对"""
+    if not cloud: return snap
+    if not snap: return cloud
+    if abs(float(cloud) - float(snap)) / float(snap) <= 0.005: return snap
+    hit = [a for a in (anns or []) if str(a.get("code")) == str(code) and a.get("type") == "下修"]
+    if hit:
+        DRIFT[str(code)] = {"from": float(snap), "to": float(cloud),
+                            "why": "近14天有下修公告，计算已自动采信云端新价",
+                            "ann": (hit[0].get("title") or "")[:70], "date": hit[0].get("date")}
+        return cloud
+    DRIFT[str(code)] = {"from": float(snap), "to": float(cloud),
+                        "why": "云端价≠清单价，但近14天未见下修公告，暂按清单价计算",
+                        "ann": "", "date": ""}
+    return snap
+
+def pending_hints(anns):
+    """v11：把近 14 天「下修」类公告整理成待核对清单；标题里带明确新价的直接给建议值"""
+    out = {}
+    for a in anns or []:
+        if a.get("type") != "下修": continue
+        m = REV_NUM.search(a.get("title") or "")
+        code = str(a.get("code"))
+        if code in out and not m: continue
+        out[code] = {"bond": a.get("bond"), "date": a.get("date"),
+                     "title": (a.get("title") or "")[:90],
+                     "cp_guess": (float(m.group(1)) if m else None), "url": a.get("url")}
+    return out
+
 def main():
     now = datetime.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")
     today = datetime.datetime.now(TZ).date()
@@ -310,7 +384,7 @@ def main():
                 row["stockPrice"] = sq["p"]
                 stk[scode] = {"p": sq["p"], "chg": sq["chg"], "bond": bname}
         p = prem.get(bcode) or {}
-        cp = CP_SNAPSHOT.get(bcode) or p.get("convPrice")   # v3.5：条款快照转股价优先，防数据中心过期值
+        cp = pick_cp(bcode, CP_SNAPSHOT.get(bcode), p.get("convPrice"), ann)   # v11：漂移裁决（有下修公告才采信云端新价）
         pd_ = PENDING.get(bcode)                            # v5/v8：待生效新转股价，到生效日自动切换
         if pd_:
             try:
@@ -332,11 +406,14 @@ def main():
             row["convValue"] = round(cv, 2)
             row["premium"] = round((price / cv - 1) * 100, 2)
             row["selfcalc"] = 1                       # v3.5：自算标记，页面认此标记才采用
+            row["cpUsed"] = round(float(cp), 4)   # v11：本行溢价到底用了哪个转股价，页面可复核
         # v3.5：自算失败时不再回退数据中心溢价字段（"溢价100%"脏值来源），留空由页面保留快照值
         if p.get("bp") is not None: row["bondPrem"] = p["bp"]     # 纯债溢价率（东财估值口径，抓到才写）
         if p.get("convStart"): row["convStart"] = p["convStart"]  # v9：转股起始日（云）
         if p.get("convPrice"): row["cpCloud"] = p["convPrice"]    # v9：数据中心转股价→页面漂移警示
         if p.get("remainSize"): row["remainSize"] = p["remainSize"]   # v10：剩余规模(亿)→临期页
+        if p.get("expire"): row["expire"] = p["expire"]                  # v12：到期日→页面剩余天数/临期排序
+        if p.get("rating"): row["ratingCloud"] = p["rating"]             # v12：东财债项评级→只补清单空位
         cb.append(row)
 
     revise_count = {}   # v9：下修计数进度（单只失败不影响整体；v8 起附带 over=强赎计数天数）
@@ -348,7 +425,9 @@ def main():
 
     data = {"generated": now, "quote_src": src, "cb": cb, "stk": stk, "ann": ann,
             "event_base": "2026-11-27", "pending": PENDING,
-            "revise_count": revise_count, "last_revise": last_rev}
+            "revise_count": revise_count, "last_revise": last_rev,
+            "cp_drift": DRIFT, "pending_hints": pending_hints(ann),
+            "terms_fields": TERMS_PROBE}
     json.dump(data, io.open("data.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
     print("OK v9 src=%s quotes=%d/26 prem=%d stk=%d ann=%d rc=%d lr=%d" % (src, len(quotes), len(prem), len(stk), len(ann), len(revise_count), len(last_rev)))

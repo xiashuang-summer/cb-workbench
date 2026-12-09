@@ -68,6 +68,7 @@ tbody tr:hover{background:#f4f8ff}
 .rAAA{background:#e23c3c22;color:#c22} .rAAp{background:#f59e0b22;color:#b45309}
 .rAA{background:#1a6fe822;color:#155bbf} .rAAm{background:#0ea5e922;color:#0369a1}
 .rLow{background:#64748b22;color:#475569} .rBad{background:#111;color:#fff}
+.rWait{background:#f1f5f9;color:#8a6d1a;border:1px dashed #d9c27a}
 .tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;margin-left:4px;font-weight:600}
 .t-red{background:#fdecec;color:#c22} .t-orange{background:#fff4e0;color:#b45309}
 .t-blue{background:#e8f1ff;color:#155bbf} .t-green{background:#e6f6ee;color:#0b7a44}
@@ -133,6 +134,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 
 <div class="view on" id="v-home"><div class="evnote"></div>
   <div class="kpis" id="kpis"></div>
+  <div id="driftBar"></div>
   <div class="grid2" style="grid-template-columns:1fr">
     <div class="card"><h3>价格分布（清单内转债 · 按收盘价档位）</h3><canvas id="chartPrice" height="170"></canvas></div>
   </div>
@@ -218,7 +220,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:24px 0 34px;lin
 </div>
 
 <footer>
-  可转债跟踪工作台 v17.6 · 重点监控清单可自助扩充 · 条款缺失一键补全（columns=ALL + 字段诊断） · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）<br>
+  可转债跟踪工作台 v18 · 25 只清单（正股/转股价已补全） · ST 正股自动标风险 · 条款缺失一键补全 · 清单 v17：2026-12-09 换入 25 只 · 市场总览KPI改版（10 条款已核 · 15 新增待核）· 已核券数据基准日 2026-11-27（盘中）· v19.1<br>
   数据来源：恒生聚源金融数据库（债券实时行情 / 债券基本资料 / 可转债价值分析 / 转股价格调整 / 债券评级一览），行情 11-27 盘中约 13:41、估值 11-26 收盘；<br>
   修正触发价按聚源核对的条款比例计算（温氏90%、中特/希望2/牧原/帝欧80%、其余85%；15 只新增券默认 85% 待核），部分正股涨跌幅盘中未取到显示 0。点右上角「⟳ 刷新行情」可自动拉取最新价/涨跌幅（东方财富，失败自动切换腾讯通道；勾选「自动60s」可在页面打开期间每分钟自动刷新），也可用「导入数据」粘贴整表更新。本工具仅供研究参考，不构成投资建议。
 </footer>
@@ -333,7 +335,9 @@ const pctTxt=v=>(v>0?'+':'')+fmt(v)+'%';
 let stars=JSON.parse(localStorage.getItem('cb_stars')||'[]');
 let positions=JSON.parse(localStorage.getItem('cb_pos')||'[]');
 const saveLS=()=>{localStorage.setItem('cb_stars',JSON.stringify(stars));localStorage.setItem('cb_pos',JSON.stringify(positions))};
-const rec=r=>({code:r[0],name:r[1],sc:r[2],sn:r[3],rating:r[4],price:r[5],chg:r[6],sc_chg:r[7],cv:r[8],prem:r[9],bp:r[10],size:r[11],years:r[12],amt:r[13],tags:(r[14]||'').split(',').filter(Boolean)});
+const TAG_LEGAL=['redeem','maturity','revise','risk','new','hot','watch','extra','ann'];
+function normTags(r){let t=String(r[14]||'').split(',').map(s=>s.trim()).filter(s=>TAG_LEGAL.includes(s));if(/ST/.test(String(r[3]||''))&&t.indexOf('risk')<0)t.push('risk');return t}
+const rec=r=>({code:r[0],name:r[1],sc:r[2],sn:r[3],rating:r[4],price:r[5],chg:r[6],sc_chg:r[7],cv:r[8],prem:r[9],bp:r[10],size:r[11],years:r[12],amt:r[13],tags:normTags(r)});
 const dlow=r=>r.price+r.prem;
 
 /* ================== 重点监控清单 ================== */
@@ -464,7 +468,7 @@ function homeAlerts(){
   const cards=[
     {t:'🔥 临近强赎',color:'#e23c3c',rows:redeem.map(r=>[dl(r.name,r.code),`<span class="up">${fmt(r.price)}</span><span class="muted"> ${REDEEM_NOTES[r.code]||''}</span>`])},
     {t:'⏰ 临期转债（重点清单内 <0.5年）',color:'#f59e0b',rows:mature.map(r=>[dl(r.name,r.code),`剩余 <b>${fmt(r.years*365,0)}天</b> · ${fmt(r.price)}`])},
-    {t:'⚠️ 风险警示',color:'#111',rows:risk.map(r=>[dl(r.name,r.code),`<span class="down">${fmt(r.price)}</span> <span class="rate ${rateCls(r.rating)}">${r.rating}</span>`])}
+    {t:'⚠️ 风险警示',color:'#111',rows:risk.map(r=>[dl(r.name,r.code),`<span class="down">${fmt(r.price)}</span> <span class="rate ${rateCls(r.rating)}">${r.rating}</span>${CLOUD_FILL.has(r.code)?'<span class="muted" style="font-size:10px;margin-left:2px">云</span>':''}`])}
   ];
   $('#homeAlerts').innerHTML=cards.map(c=>`<div class="al"><h4><span class="dot" style="background:${c.color}"></span>${c.t}</h4>${
     c.rows.length?c.rows.map(([a,b])=>`<li><span>${a}</span><span>${b}</span></li>`).join(''):'<li class="muted">暂无</li>'}</div>`).join('');
@@ -491,7 +495,7 @@ function chartPrice(){
   ctx.textAlign='left';ctx.fillStyle='#7b8794';ctx.fillText('只数',8,26);
 }
 const rateColor=r=>r.startsWith('AAA')?'#e23c3c':r==='AA+'?'#f59e0b':r==='AA'?'#1a6fe8':r==='AA-'?'#0ea5e9':(r.includes('B')||r==='C')?'#475569':'#94a3b8';
-const rateCls=r=>r==='AAA'?'rAAA':r==='AA+'?'rAAp':r==='AA'?'rAA':r==='AA-'?'rAAm':(r==='C'||r==='CC'||r.startsWith('B'))?'rBad':'rLow';
+const rateCls=r=>(!r||r==='待核')?'rWait':(r==='AAA'?'rAAA':r==='AA+'?'rAAp':r==='AA'?'rAA':r==='AA-'?'rAAm':(r==='C'||r==='CC'||r.startsWith('B'))?'rBad':'rLow');
 
 /* ================== 主表格 ================== */
 const COLS=[
@@ -523,7 +527,7 @@ function renderMain(){
   $('#cnt').textContent=`共 ${recs.length} 只`;
   const tagHtml=r=>{
     const m={redeem:'<span class="tag t-red">临近强赎</span>',maturity:'<span class="tag t-orange">临期</span>',revise:'<span class="tag t-blue">下修动态</span>',risk:'<span class="tag t-red">风险</span>',new:'<span class="tag t-green">次新</span>',hot:'<span class="tag t-red">热门</span>',ann:'<span class="tag t-blue">不赎回</span>',watch:'<span class="tag t-blue">重点</span>',extra:'<span class="tag t-green">＋添加</span>'};
-    return r.tags.map(t=>m[t]||'').join('');
+    return r.tags.map(t=>m[t]||'').join('')+(/ST/.test(r.sn)?'<span class="tag t-red">正股ST</span>':'');
   };
   const dlowVals=recs.filter(r=>r.price>0).map(dlow).sort((a,b)=>a-b);
   const q1=dlowVals[Math.floor(dlowVals.length*.25)]||0,q3=dlowVals[Math.floor(dlowVals.length*.75)]||1e9;
@@ -533,13 +537,13 @@ function renderMain(){
     return `<tr class="${cls}">
       <td><span class="star ${stars.includes(r.code)?'on':''}" data-c="${r.code}">${stars.includes(r.code)?'★':'☆'}</span></td>
       <td class="muted">${r.code}</td>
-      <td class="l nm">${r.name}<small>${r.sn} ${r.sc}</small></td>
-      <td><span class="rate ${rateCls(r.rating)}">${r.rating}</span></td>
+      <td class="l nm">${r.name}<small>${r.sn||'正股待补'} ${r.sc||'—'}</small></td>
+      <td><span class="rate ${rateCls(r.rating)}">${r.rating}</span>${CLOUD_FILL.has(r.code)?'<span class="muted" style="font-size:10px;margin-left:2px">云</span>':''}</td>
       <td><b>${fmt(r.price)}</b></td>
       <td class="${pctCls(r.chg)}">${pctTxt(r.chg)}</td>
       <td class="${pctCls(r.sc_chg)}">${pctTxt(r.sc_chg)}</td>
       <td>${fmt(r.cv)}</td>
-      <td>${fmt(r.prem,1)}%</td>
+      <td>${r.cv>0?fmt(r.prem,1)+'%':'<span class="muted">需转股价</span>'}</td>
       <td class="${r.bp<0?'down':''}">${fmt(r.bp,1)}%</td>
       <td><b>${fmt(d,1)}</b></td>
       <td>${fmt(r.size,1)}</td>
@@ -603,8 +607,8 @@ function renderFocus(){
   list.map(r=>{
     const f=flags(r);
     return `<tr>
-      <td class="l nm">${r.name}<small>${r.sn} ${r.sc}</small></td>
-      <td><span class="rate ${rateCls(r.rating)}">${r.rating}</span></td>
+      <td class="l nm">${r.name}<small>${r.sn||'正股待补'} ${r.sc||'—'}</small></td>
+      <td><span class="rate ${rateCls(r.rating)}">${r.rating}</span>${CLOUD_FILL.has(r.code)?'<span class="muted" style="font-size:10px;margin-left:2px">云</span>':''}</td>
       <td><b class="${r.price<100?'down':''}">${fmt(r.price)}</b></td>
       <td class="${pctCls(r.chg)}">${pctTxt(r.chg)}</td>
       <td class="${r.prem>50?'up':''}">${fmt(r.prem,1)}%</td>
@@ -701,6 +705,7 @@ const NPMAP={"113058":"2027-03-30","113691":"2027-10-28","123107":"2027-03-29","
 function renderMature(){
   const fmap={};CB.map(rec).forEach(r=>fmap[r.code]=r);
   const recs=FOCUS.filter(c=>fmap[c]&&MDATE[c]).map(c=>fmap[c]).sort((a,b)=>a.years-b.years);
+  const miss=FOCUS.filter(c=>fmap[c]&&!MDATE[c]).map(c=>fmap[c].name+'（'+c+'）');   // v19.1：到期日待补清单
   $('#matureTbl').innerHTML='<thead><tr><th class="l">转债</th><th>代码</th><th>评级</th><th>价格</th><th>转股溢价</th><th>纯债溢价</th><th>到期日</th><th>剩余(天)</th><th>剩余规模(亿)</th><th>下一付息</th><th class="l">提示</th></tr></thead><tbody>'+
   recs.map(r=>{
     const d=Math.round(r.years*365),near=d<365;
@@ -720,6 +725,8 @@ function renderMature(){
     const npc=np?(np+(npd>=0?('<div style="font-size:10px" class="muted">剩'+npd+'天</div>'):'<div style="font-size:10px" class="muted">已过</div>')):'—';
     return '<tr style="'+bg+'"><td class="l nm">'+r.name+'<small>'+r.sn+'</small></td><td class="muted">'+r.code+'</td><td><span class="rate '+rateCls(r.rating)+'">'+r.rating+'</span></td><td><b class="'+(r.price<100?'down':(near&&r.price>115?'up':''))+'">'+fmt(r.price)+'</b></td><td>'+fmt(r.prem,1)+'%</td><td class="'+(r.bp<0?'down':'')+'">'+fmt(r.bp,1)+'%</td><td>'+MDATE[r.code]+'</td><td><b class="'+(d<90?'up':'')+'">'+d+'</b></td><td>'+size+'</td><td class="muted">'+npc+'</td><td class="l muted" style="white-space:normal;max-width:320px">'+tip+'</td></tr>';
   }).join('')+'</tbody>';
+  const old=document.getElementById('missNote'); if(old) old.remove();
+  document.getElementById('matureTbl').insertAdjacentHTML('afterend','<p id="missNote" class="muted" style="font-size:12px;margin-top:8px">'+(miss.length?('⚠ 到期日待补 '+miss.length+' 只（云端 fetch v12 每交易日解析东财条款，补齐后自动进本表排序）：'+miss.join('、')):'✓ 清单内到期日已齐（清单快照 + 云端解析）')+'</p>');
   renderMatureAnn();
 }
 function renderMatureAnn(){
@@ -755,6 +762,7 @@ function sumChips(){
     '低于修正触发价 '+below+' 只',
     pend?('⏳ 待生效 '+pend+' 只'):'',
     hot!=null?('计数最高 '+hot+'/15'):'计数进度待云端抓取',
+    Object.keys(PEND_HINTS||{}).length?('📢 下修公告待核对 '+Object.keys(PEND_HINTS).length+' 条（见首页横幅）'):'',
     '条款：15/30 · 已核券按聚源比例（温氏90%·中特/希望2/牧原/帝欧80%）· 新增券默认85%待核'
   ].filter(Boolean).map(t=>'<span class="chip" style="cursor:default'+(/(低于修正触发价 [1-9]|待生效 [1-9])/.test(t)?';background:#fdecec;border-color:#f5b5b5;color:#c22':'')+'">'+t+'</span>').join('');
 }
@@ -785,7 +793,7 @@ function renderRevise(){
 function renderWatch(){
   const recs=CB.map(rec).filter(r=>stars.includes(r.code));
   $('#watchTbl').innerHTML='<thead><tr><th class="l">转债</th><th>评级</th><th>价格</th><th>涨跌幅</th><th>溢价率</th><th>双低</th><th></th></tr></thead><tbody>'+
-  (recs.length?recs.map(r=>`<tr><td class="l nm">${r.name}<small>${r.code}</small></td><td><span class="rate ${rateCls(r.rating)}">${r.rating}</span></td><td><b>${fmt(r.price)}</b></td><td class="${pctCls(r.chg)}">${pctTxt(r.chg)}</td><td>${fmt(r.prem,1)}%</td><td>${fmt(dlow(r),1)}</td><td><a href="javascript:;" onclick="toggleStar('${r.code}')">移除</a></td></tr>`).join(''):'<tr><td colspan=7 class="empty">在行情看板点击 ☆ 添加自选</td></tr>')+'</tbody>';
+  (recs.length?recs.map(r=>`<tr><td class="l nm">${r.name}<small>${r.code}</small></td><td><span class="rate ${rateCls(r.rating)}">${r.rating}</span>${CLOUD_FILL.has(r.code)?'<span class="muted" style="font-size:10px;margin-left:2px">云</span>':''}</td><td><b>${fmt(r.price)}</b></td><td class="${pctCls(r.chg)}">${pctTxt(r.chg)}</td><td>${fmt(r.prem,1)}%</td><td>${fmt(dlow(r),1)}</td><td><a href="javascript:;" onclick="toggleStar('${r.code}')">移除</a></td></tr>`).join(''):'<tr><td colspan=7 class="empty">在行情看板点击 ☆ 添加自选</td></tr>')+'</tbody>';
   $('#posSel').innerHTML='<option value="">选择转债…</option>'+CB.map(r=>`<option value="${r[0]}">${r[1]} ${r[0]}</option>`).join('');
 }
 function toggleStar(c){stars=stars.includes(c)?stars.filter(x=>x!==c):[...stars,c];saveLS();renderMain();kpis();renderWatch()}
@@ -1395,10 +1403,48 @@ function renderManage(){
 }
 
 /* ================== 初始化 ================== */
+/* ===== v19 转股价自动对账：漂移横幅 + 一键采纳（数据来自 data.json 的 cp_drift / pending_hints）===== */
+let CP_DRIFT={}, PEND_HINTS={};
+function driftBar(){
+  const el=document.getElementById('driftBar'); if(!el) return;
+  const ks=Object.keys(CP_DRIFT||{}), hs=Object.keys(PEND_HINTS||{});
+  if(!ks.length&&!hs.length){ el.innerHTML=''; return; }
+  let s='<div class="evnote ok" style="margin:0 0 14px"><b>🔎 转股价自动对账（云端每个交易日 08:30 比对清单价与东财价）</b><br>';
+  if(ks.length) s+='⚠ 检测到转股价变动：<br>'+ks.map(c=>{
+    const d=CP_DRIFT[c], r=CB.find(x=>x[0]===c)||[];
+    return '・'+(r[1]||c)+'（'+c+'）：清单 <b>'+(d.from!=null?d.from:'—')+'</b> → 云端 <b>'+(d.to!=null?d.to:'—')+'</b>　'+
+      (d.ann?('📢 '+d.date+' '+d.ann+'　'):'')+
+      (/采信/.test(d.why||'')?'<span class="up">计算已自动改用新价</span>':'<span class="muted">'+(d.why||'')+'</span>')+
+      '　<a href="javascript:;" onclick="adoptCp(\''+c+'\')">采纳为清单条款</a>';
+  }).join('<br>')+'<br>';
+  if(hs.length) s+='📢 近 14 天「下修」相关公告 '+hs.length+' 条（标题写明新价的已给出建议值）：<br>'+hs.slice(0,6).map(c=>{
+    const a=PEND_HINTS[c];
+    return '・'+(a.bond||c)+' '+a.date+' '+(a.cp_guess?('<b>新价建议 '+a.cp_guess+'</b>　<a href="javascript:;" onclick="adoptVal(\''+c+'\','+a.cp_guess+')">直接采纳</a>'):'（标题未含新价，请点开原文核对）')+'　<a href="'+a.url+'" target="_blank">原文</a>';
+  }).join('<br>')+(hs.length>6?'<br>…共 '+hs.length+' 条':'')+'<br>';
+  s+='<span class="muted">规则：只有近 14 天出现下修/修正转股价公告时，云端才自动改用新转股价算溢价与触发价；无公告只提示漂移，不会被东财脏值带偏。采纳后请点顶栏「＋清单 → ⇅ 同步清单到云端」写回 bonds.json，否则明天云端仍按旧价。</span></div>';
+  el.innerHTML=s;
+}
+function adoptCp(c){const d=(CP_DRIFT||{})[c]; if(!d||!(+d.to>0)) return toast('没有可采纳的云端价','err'); adoptVal(c,+d.to);}
+function adoptVal(c,v){
+  v=+v; if(!(v>0)) return toast('转股价无效','err');
+  const t=trigOf(c), rv=REVISE2.find(r=>r[0]===c);
+  if(rv){ rv[1]=v.toFixed(2); rv[2]=(v*t).toFixed(2); if(/待核/.test(rv[4]||'')) rv[4]='未触发'; }
+  const e=EXTRA.find(x=>x.code===c); if(e){ e.cp=v; saveExtra(); }
+  refreshAll(); try{renderManage()}catch(err){}
+  toast('✓ '+c+' 转股价已改为 '+v.toFixed(2)+'（修正触发价 '+(v*t).toFixed(2)+'，本机生效）。请点「＋清单 → ⇅ 同步清单到云端」写回 bonds.json','ok');
+}
 function refreshAll(){
-  fillEvNotes();initRateFilter();strip();kpis();homeAlerts();renderMain();renderFocus();renderRedeem();renderMature();renderRevise();renderWatch();renderPos();chartPrice();
+  driftBar();fillEvNotes();initRateFilter();strip();kpis();homeAlerts();renderMain();renderFocus();renderRedeem();renderMature();renderRevise();renderWatch();renderPos();chartPrice();
 }
 window.addEventListener('resize',()=>{chartPrice()});
+
+/* ===== v19.1 云端补条款：到期日→剩余年限/临期天数；评级→只补空位（带「云」角标）===== */
+const CLOUD_FILL=new Set();
+function setExpire(code,d){
+  MDATE[code]=d; const r=CB.find(x=>x[0]===code); if(!r) return;
+  const dd=(new Date(d+'T15:00:00+08:00')-new Date())/86400000;
+  if(isFinite(dd)&&dd>0) r[12]=+(dd/365).toFixed(3);
+}
 
 /* ===== 云端数据加载（data.json：GitHub Actions 每个交易日约 08:30 生成） ===== */
 function applyCloud(x){
@@ -1411,6 +1457,8 @@ function applyCloud(x){
     if(o.convStart) CLOUD_CONV[String(o.code)]=String(o.convStart);   // v9：云转股起始日
     if(+o.cpCloud>0) CLOUD_CP[String(o.code)]=+o.cpCloud;             // v9：数据中心转股价漂移监测
     if(o.remainSize!=null&&isFinite(+o.remainSize)&&+o.remainSize>0&&+o.remainSize<2000) REMAINC[String(o.code)]=+o.remainSize;   // v10：剩余规模(亿)
+    if(/^20\d{2}-\d{2}-\d{2}$/.test(o.expire||'')&&!MDATE[String(o.code)]) setExpire(String(o.code),o.expire);   // v19.1：清单没到期日才用云端补，聚源核对值优先
+    if(o.ratingCloud&&(!r[4]||/待核/.test(r[4]))){ r[4]=String(o.ratingCloud).slice(0,4); CLOUD_FILL.add(String(o.code)); }  // v19.1：评级只补空，不覆盖已核
     if(o.bondPrem!=null&&isFinite(+o.bondPrem)&&+o.bondPrem>-90&&+o.bondPrem<900) r[10]=+o.bondPrem; // 纯债溢价：东财估值口径，抓到才覆盖
     if(REVISE2.some(v=>v[0]===r[0])){   // 防呆：转股价未在条款快照核对过的券不采用云端溢价/转股价值，保留快照值；且仅认 fetch v3.5 的 selfcalc 自算标记，杜绝数据中心脏值
       if(o.selfcalc===1&&+o.convValue>0) r[8]=+o.convValue;   // v3.5：仅采用云端自算值(selfcalc)，杜绝脏字段
@@ -1456,6 +1504,7 @@ function applyCloud(x){
   try{ LASTREV = JSON.parse(localStorage.getItem('cb_lastrev')||'{}'); }catch(e){ LASTREV={}; }
   if(x.ann){ ANN=x.ann; ANN_LASTQ=x.generated||''; processAnnSignals(x.ann); if(!ANN.length){setTimeout(()=>toast('云端公告接口当日返回 0 条（可能被临时拦截），可点首页「立即查询」浏览器直连复核','err'),1200);} renderAnn(); }
   if(x.event_base) EVENT_BASE = x.event_base;
+  CP_DRIFT = x.cp_drift || {}; PEND_HINTS = x.pending_hints || {};   // v19
   CLOUD_TIME = x.generated || '';
   document.getElementById('today').textContent = ' 云端数据 ' + CLOUD_TIME;
   document.querySelectorAll('.evnote').forEach(el=>el.textContent =
